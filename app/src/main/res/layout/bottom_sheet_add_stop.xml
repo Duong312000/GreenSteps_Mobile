@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/gs_bg_primary"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/ui_them_diem_dung_vao_lich_trinh"
+        android:textColor="@color/gs_text_primary"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/ui_ten_dia_diem_hoat_dong_hint"
+        app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etStopName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/ui_ngay_thu_1_2_hint"
+            app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+            app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+            app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+            app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etStopDay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="@string/ui_et_trans_seats" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:hint="@string/ui_gio_vd_09_00_hint"
+            app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+            app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+            app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+            app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etStopTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_et_stop_time" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:hint="@string/ui_chi_phi_du_kien_vnd_hint"
+        app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etStopCost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:text="@string/ui_et_stop_cost" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveNewStop"
+        style="@style/Widget.GreenSteps.PrimaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/ui_btn_save_new_stop" />
+
+</LinearLayout>

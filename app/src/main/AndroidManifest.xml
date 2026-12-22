@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".GreenStepsApplication"
+        android:allowBackup="true"
+        android:icon="@drawable/ic_brand_leaf"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GreenSteps"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".ui.SplashActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ui.AuthActivity" android:exported="false" />
+        <activity android:name=".ui.MainActivity" android:exported="false" />
+        <activity android:name=".ui.ServiceDetailActivity" android:exported="false" />
+        <activity android:name=".ui.BookingCheckoutActivity" android:exported="false" />
+        <activity android:name=".ui.SepayPaymentActivity" android:exported="false" />
+        <activity android:name=".ui.BookingResultActivity" android:exported="false" />
+        <activity android:name=".ui.WalletActivity" android:exported="false" />
+        <activity android:name=".ui.FavoritesActivity" android:exported="false" />
+        <activity android:name=".ui.VouchersActivity" android:exported="false" />
+        <activity android:name=".ui.CommunityActivity" android:exported="false" />
+        <activity android:name=".ui.ForgotPasswordActivity" android:exported="false" />
+        <activity android:name=".ui.AccountSecurityActivity" android:exported="false" />
+        <activity android:name=".ui.NotificationsActivity" android:exported="false" />
+        <activity android:name=".ui.GlobalSearchActivity" android:exported="false" />
+        <activity android:name=".ui.InteractiveMapActivity" android:exported="false" />
+        <activity android:name=".ui.TransportActivity" android:exported="false" />
+        <activity android:name=".ui.TransportDetailActivity" android:exported="false" />
+        <activity android:name=".ui.LocalFoodActivity" android:exported="false" />
+        <activity android:name=".ui.FoodDetailActivity" android:exported="false" />
+        <activity android:name=".ui.AiChatActivity" android:exported="false" />
+        <activity android:name=".ui.ScheduleEditorActivity" android:exported="false" />
+        <activity android:name=".ui.PromotionsActivity" android:exported="false" />
+        <activity android:name=".ui.BookingDetailActivity" android:exported="false" />
+        <activity android:name=".ui.MyBookingsActivity" android:exported="false" />
+        <activity android:name=".ui.BookingLookupActivity" android:exported="false" />
+        <activity android:name=".ui.CommunityPostDetailActivity" android:exported="false" />
+        <activity android:name=".ui.HelpCenterActivity" android:exported="false" />
+    </application>
+
+</manifest>

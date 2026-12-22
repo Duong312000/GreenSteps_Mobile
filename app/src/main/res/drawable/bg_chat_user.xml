@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#055E44" />
+    <corners
+        android:bottomLeftRadius="@dimen/gs_radius_container"
+        android:bottomRightRadius="4dp"
+        android:topLeftRadius="@dimen/gs_radius_container"
+        android:topRightRadius="@dimen/gs_radius_container" />
+</shape>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 90% Neutral Palette (uiuxsubfinal.md + GreenSteps Design System) -->
+    <color name="gs_bg_primary">#FFFFFF</color>
+    <color name="gs_bg_canvas">#F8F7F2</color>
+    <color name="gs_surface_subtle">#F1F3EC</color>
+    <color name="gs_border_hairline">#DFE5DB</color>
+    <color name="gs_text_primary">#162F28</color>
+    <color name="gs_text_secondary">#405950</color>
+    <color name="gs_text_muted">#596C65</color>
+
+    <!-- 5% Brand & Sustainability Accent -->
+    <color name="gs_primary">#055E44</color>
+    <color name="gs_primary_dark">#044733</color>
+    <color name="gs_accent_emerald">#10B981</color>
+    <color name="gs_accent_mint_bg">#ECFDF5</color>
+
+    <!-- Semantic Status (Muted, high contrast, non-neon) -->
+    <color name="gs_status_pending_text">#92400E</color>
+    <color name="gs_status_pending_bg">#FEF3C7</color>
+    <color name="gs_status_error_text">#991B1B</color>
+    <color name="gs_status_error_bg">#FEE2E2</color>
+    <color name="gs_white">#FFFFFF</color>
+    <color name="gs_transparent">#00000000</color>
+    <bool name="gs_light_bars">true</bool>
+    <color name="gs_on_primary">#FFFFFF</color>
+    <color name="gs_selected">#CBEAB9</color>
+    <color name="gs_mint_surface">#E8F2E3</color>
+</resources>

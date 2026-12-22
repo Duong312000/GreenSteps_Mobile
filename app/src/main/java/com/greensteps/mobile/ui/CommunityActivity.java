@@ -1,0 +1,422 @@
+package com.greensteps.mobile.ui;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Base64;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.greensteps.mobile.R;
+import com.greensteps.mobile.data.local.SessionManager;
+import com.greensteps.mobile.data.model.BookingModels;
+import com.greensteps.mobile.data.model.CustomerModels;
+import com.greensteps.mobile.data.model.FullApiModels;
+import com.greensteps.mobile.data.network.ApiClient;
+import com.greensteps.mobile.databinding.ActivityCommunityBinding;
+import com.greensteps.mobile.databinding.BottomSheetPostBinding;
+import com.greensteps.mobile.databinding.ItemCommunityPostBinding;
+import com.greensteps.mobile.util.FormatUtils;
+import com.greensteps.mobile.util.InsetsHelper;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class CommunityActivity extends AppCompatActivity {
+
+    private ActivityCommunityBinding binding;
+    private final List<CustomerModels.CommunityPost> items = new ArrayList<>();
+    private final List<String> challengeLines = new ArrayList<>();
+    private RecyclerView.Adapter<VH> adapter;
+    private SessionManager sessionManager;
+    private int tabMode = 0; // 0=all, 1=saved, 2=challenge+leaderboard
+    private BottomSheetPostBinding activePostSheet;
+    private String uploadedImageUrl = "";
+
+    private final ActivityResultLauncher<String> pickImageLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::handlePickedImage);
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityCommunityBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
+
+        sessionManager = new SessionManager(this);
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnNewPost.setOnClickListener(v -> openCreatePostDialog());
+
+        adapter = new RecyclerView.Adapter<>() {
+            @NonNull
+            @Override
+            public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                return new VH(ItemCommunityPostBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull VH holder, int position) {
+                if (tabMode == 2) {
+                    holder.b.tvPostAuthor.setText("Thử thách & Bảng xếp hạng xanh");
+                    holder.b.tvPostMeta.setText("Cộng đồng GreenSteps");
+                    holder.b.tvPostDestPill.setText("Xếp hạng");
+                    holder.b.tvPostContent.setText(challengeLines.get(position));
+                    holder.b.tvPostHashtags.setVisibility(View.GONE);
+                    holder.b.ivPostPhoto.setVisibility(View.GONE);
+                    holder.b.tvPostStats.setText("Bảng điểm cập nhật trực tiếp");
+                    holder.b.btnPostDetail.setVisibility(View.GONE);
+                    holder.itemView.setOnClickListener(null);
+                    return;
+                }
+                CustomerModels.CommunityPost post = items.get(position);
+                if (post.itemId != null) {
+                    holder.b.ivPostPhoto.setVisibility(View.GONE);
+                    holder.b.tvPostHashtags.setVisibility(View.GONE);
+                    holder.b.btnPostDetail.setVisibility(View.GONE);
+                    holder.b.tvPostStats.setText("");
+                    holder.b.tvPostDestPill.setText("Đã lưu");
+                    holder.b.tvPostMeta.setText("");
+                    Glide.with(holder.itemView).clear(holder.b.ivPostAvatar);
+                    holder.b.ivPostAvatar.setImageResource(R.drawable.ic_brand_leaf);
+                    holder.b.tvPostAuthor.setText("Bài viết đã lưu");
+                    holder.b.tvPostContent.setText(post.text == null ? "Đang tải bài viết…" : post.text);
+                    holder.itemView.setOnClickListener(v -> {
+                        post.text = null;
+                        int index = items.indexOf(post);
+                        if (index >= 0 && tabMode == 1) adapter.notifyItemChanged(index);
+                    });
+                    if (post.text == null && !post.fetching) {
+                        post.fetching = true;
+                        SavedPostLoader.resolve(holder.itemView.getContext(), post, items,
+                                index -> { if (binding != null && tabMode == 1) adapter.notifyItemChanged(index); });
+                    }
+                    return;
+                }
+                holder.b.tvPostAuthor.setText(post.getAuthorName());
+                String timeText = FormatUtils.safeText(post.time, FormatUtils.safeText(post.createdAt, "Gần đây"));
+                String locText = FormatUtils.safeText(post.dest, FormatUtils.safeText(post.location, "Việt Nam"));
+                holder.b.tvPostMeta.setText(CommunityFragment.displayTime(timeText));
+                holder.b.tvPostDestPill.setText(locText);
+                holder.b.tvPostContent.setText(post.getDisplayText());
+
+                String tags = post.getHashtagsText();
+                if (tags.isEmpty()) {
+                    holder.b.tvPostHashtags.setVisibility(View.GONE);
+                } else {
+                    holder.b.tvPostHashtags.setVisibility(View.VISIBLE);
+                    holder.b.tvPostHashtags.setText(tags);
+                }
+
+                String avatarUrl = post.getAvatarUrl();
+                Glide.with(CommunityActivity.this)
+                        .load(avatarUrl.isEmpty() ? null : avatarUrl)
+                        .placeholder(R.drawable.ic_nav_profile)
+                        .error(R.drawable.ic_nav_profile)
+                        .circleCrop()
+                        .into(holder.b.ivPostAvatar);
+
+                String photoUrl = post.getDisplayImage();
+                if (photoUrl.isEmpty()) {
+                    holder.b.ivPostPhoto.setVisibility(View.GONE);
+                } else {
+                    holder.b.ivPostPhoto.setVisibility(View.VISIBLE);
+                    Glide.with(CommunityActivity.this)
+                            .load(photoUrl)
+                            .placeholder(R.color.gs_surface_subtle)
+                            .error(R.color.gs_surface_subtle)
+                            .centerCrop()
+                            .into(holder.b.ivPostPhoto);
+                }
+
+                holder.b.tvPostStats.setText(post.getLikesCount() + " lượt thích • " + post.getCommentsCount() + " bình luận");
+                holder.b.btnPostDetail.setVisibility(View.VISIBLE);
+                holder.b.btnPostDetail.setOnClickListener(v -> openDetail(post));
+                holder.itemView.setOnClickListener(v -> openDetail(post));
+            }
+
+            @Override
+            public int getItemCount() {
+                return tabMode == 2 ? challengeLines.size() : items.size();
+            }
+        };
+
+        binding.rvCommunity.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvCommunity.setAdapter(adapter);
+
+        binding.cgCommunity.setOnCheckedStateChangeListener((g, ids) -> {
+            if (ids.isEmpty()) return;
+            int id = ids.get(0);
+            if (id == R.id.chipAllPosts) {
+                tabMode = 0;
+                loadPosts(false);
+            } else if (id == R.id.chipSavedPosts) {
+                tabMode = 1;
+                loadPosts(true);
+            } else {
+                tabMode = 2;
+                loadChallengeAndLeaderboard();
+            }
+        });
+
+        if (savedInstanceState == null && getIntent().getBooleanExtra("compose", false)) openCreatePostDialog();
+        loadTrendingHashtags();
+        loadPosts(false);
+    }
+
+    private void openDetail(CustomerModels.CommunityPost post) {
+        Intent i = new Intent(this, CommunityPostDetailActivity.class);
+        i.putExtra("postId", post.id);
+        i.putExtra("photo", post.getDisplayImage());
+        i.putExtra("saved", post.isSaved || tabMode == 1);
+        i.putExtra("avatar", post.getAvatarUrl());
+        i.putExtra("tags", post.getHashtagsText());
+        i.putExtra("title", FormatUtils.safeText(post.tripName, FormatUtils.safeText(post.title, post.getAuthorName())));
+        i.putExtra("author", post.getAuthorName());
+        i.putExtra("content", post.getDisplayText());
+        startActivity(i);
+    }
+
+    private void loadTrendingHashtags() {
+        ApiClient.get(this).getTrendingHashtags().enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull Response<List<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    StringBuilder sb = new StringBuilder();
+                    int lim = Math.min(4, response.body().size());
+                    for (int i = 0; i < lim; i++) {
+                        Object t = response.body().get(i).get("tag");
+                        if (t != null) {
+                            if (sb.length() > 0) sb.append("  ");
+                            sb.append("#").append(t.toString().replace("#", ""));
+                        }
+                    }
+                    if (sb.length() > 0) binding.tvTrendingTags.setText(sb.toString());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) { binding.tvTrendingTags.setVisibility(View.GONE); }
+        });
+    }
+
+    private void loadPosts(boolean savedOnly) {
+        binding.pbCommunity.setVisibility(View.VISIBLE);
+        binding.tvCommunityEmpty.setVisibility(View.GONE);
+        Call<List<CustomerModels.CommunityPost>> call = savedOnly
+                ? ApiClient.get(this).getSavedCommunityPosts()
+                : ApiClient.get(this).getCommunityPosts();
+        call.enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<List<CustomerModels.CommunityPost>> call,
+                                   @NonNull Response<List<CustomerModels.CommunityPost>> response) {
+                binding.pbCommunity.setVisibility(View.GONE);
+                items.clear();
+                if (response.isSuccessful() && response.body() != null) {
+                    for (CustomerModels.CommunityPost entry : response.body()) {
+                        if (entry == null || (entry.itemId != null && entry.type != null && !"post".equals(entry.type))) continue;
+                        items.add(entry);
+                    }
+                }
+                adapter.notifyDataSetChanged();
+                binding.tvCommunityEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<CustomerModels.CommunityPost>> call, @NonNull Throwable t) {
+                binding.pbCommunity.setVisibility(View.GONE);
+                binding.tvCommunityEmpty.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void loadChallengeAndLeaderboard() {
+        binding.pbCommunity.setVisibility(View.VISIBLE);
+        challengeLines.clear();
+        ApiClient.get(this).getCurrentChallenge().enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<FullApiModels.ChallengeResponse> call,
+                                   @NonNull Response<FullApiModels.ChallengeResponse> response) {
+                binding.pbCommunity.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null) {
+                    challengeLines.add(FormatUtils.safeText(response.body().title, "Thử thách du lịch không rác thải nhựa")
+                            + "\n" + FormatUtils.safeText(response.body().description, ""));
+                }
+                loadLeaderboard();
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<FullApiModels.ChallengeResponse> call, @NonNull Throwable t) {
+                binding.pbCommunity.setVisibility(View.GONE);
+                loadLeaderboard();
+            }
+        });
+    }
+
+    private void loadLeaderboard() {
+        ApiClient.get(this).getCommunityLeaderboard().enqueue(new Callback<>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull Response<List<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    int rank = 1;
+                    for (Map<String, Object> row : response.body()) {
+                        challengeLines.add("#" + (rank++) + " " + row.get("name") + " (" + row.get("points") + " điểm)");
+                        if (rank > 5) break;
+                    }
+                }
+                adapter.notifyDataSetChanged();
+                binding.tvCommunityEmpty.setVisibility(challengeLines.isEmpty() ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) { binding.tvCommunityEmpty.setText("Không tải được bảng xếp hạng."); binding.tvCommunityEmpty.setVisibility(View.VISIBLE); }
+        });
+    }
+
+    private void handlePickedImage(Uri uri) {
+        BottomSheetPostBinding form = activePostSheet;
+        if (uri == null || form == null) return;
+        uploadedImageUrl = "";
+        form.btnPickMedia.setEnabled(false);
+        form.btnSubmitPost.setEnabled(false);
+        form.tvMediaStatus.setText("Đang tải ảnh lên…");
+        java.util.concurrent.ForkJoinPool.commonPool().execute(() -> {
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                String mime = getContentResolver().getType(uri);
+                if (input == null || mime == null || !mime.startsWith("image/")) {
+                    runOnUiThread(() -> finishUpload(form, null, "Hãy chọn tệp ảnh."));
+                    return;
+                }
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] data = new byte[8192];
+                int read;
+                while ((read = input.read(data)) > 0) {
+                    if (bytes.size() + read > 8 * 1024 * 1024) {
+                        runOnUiThread(() -> finishUpload(form, null, "Ảnh tối đa 8 MB."));
+                        return;
+                    }
+                    bytes.write(data, 0, read);
+                }
+                String base64 = "data:" + mime + ";base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
+                runOnUiThread(() -> {
+                    if (activePostSheet != form || isDestroyed()) return;
+                    ApiClient.get(this).uploadBase64(new FullApiModels.UploadBase64Request(base64, "image"))
+                            .enqueue(new Callback<>() {
+                                @Override public void onResponse(@NonNull Call<FullApiModels.UploadBase64Response> call,
+                                        @NonNull Response<FullApiModels.UploadBase64Response> response) {
+                                    String url = response.isSuccessful() && response.body() != null ? response.body().url : null;
+                                    finishUpload(form, url, "Không tải được ảnh. Hãy thử lại.");
+                                }
+                                @Override public void onFailure(@NonNull Call<FullApiModels.UploadBase64Response> call,
+                                        @NonNull Throwable error) {
+                                    finishUpload(form, null, "Không tải được ảnh. Kiểm tra kết nối.");
+                                }
+                            });
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> finishUpload(form, null, "Không đọc được ảnh."));
+            }
+        });
+    }
+
+    private void finishUpload(BottomSheetPostBinding form, String url, String error) {
+        if (activePostSheet != form || isDestroyed()) return;
+        uploadedImageUrl = url == null ? "" : url;
+        form.btnPickMedia.setEnabled(true);
+        form.btnSubmitPost.setEnabled(true);
+        form.tvMediaStatus.setText(uploadedImageUrl.isEmpty() ? error : "Đã đính kèm ảnh.");
+    }
+
+    private void openCreatePostDialog() {
+        if (!sessionManager.isLoggedIn()) {
+            Toast.makeText(this, "Vui lòng đăng nhập để đăng bài.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        uploadedImageUrl = "";
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        activePostSheet = BottomSheetPostBinding.inflate(getLayoutInflater());
+        sheet.setContentView(activePostSheet.getRoot());
+        BottomSheetPostBinding form = activePostSheet;
+        String challengeId = getIntent().getStringExtra("challengeId");
+        String tag = getIntent().getStringExtra("hashtag");
+        if (challengeId != null && tag != null) {
+            form.etPostContent.setText("\n#" + tag);
+            form.etPostContent.setSelection(0);
+            form.tvMediaStatus.setText("Đính kèm ảnh để tham gia thử thách.");
+            form.btnSubmitPost.setText("Đăng bài tham gia");
+        }
+        sheet.setOnDismissListener(d -> {
+            if (form == activePostSheet) activePostSheet = null;
+            if (getIntent().getBooleanExtra("compose", false)) finish();
+        });
+
+        activePostSheet.btnPickMedia.setOnClickListener(v -> pickImageLauncher.launch("image/*"));
+        activePostSheet.btnSubmitPost.setOnClickListener(v -> {
+            String t = activePostSheet.etPostTitle.getText() == null ? "" : activePostSheet.etPostTitle.getText().toString().trim();
+            String c = activePostSheet.etPostContent.getText() == null ? "" : activePostSheet.etPostContent.getText().toString().trim();
+            if (c.isEmpty()) { form.etPostContent.setError("Nhập nội dung chia sẻ"); return; }
+            if (challengeId != null) {
+                if (uploadedImageUrl.isEmpty()) { form.tvMediaStatus.setText("Chọn ảnh để tham gia."); return; }
+                if (!java.util.Arrays.asList(c.split("\\s+")).contains("#" + tag)) {
+                    form.etPostContent.setError("Thêm #" + tag + " vào bài viết.");
+                    return;
+                }
+            }
+            if (c.length() + t.length() + 1 > 5000) { activePostSheet.etPostContent.setError("Tối đa 5.000 ký tự."); return; }
+            activePostSheet.btnSubmitPost.setEnabled(false);
+
+            CustomerModels.CreatePostRequest request = new CustomerModels.CreatePostRequest(t, c, uploadedImageUrl);
+            request.challengeId = challengeId;
+            ApiClient.get(this).createCommunityPost(request)
+                    .enqueue(new Callback<>() {
+                        @Override
+                        public void onResponse(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Response<BookingModels.BasicResponse> response) {
+                            if (activePostSheet != form) return;
+                            if (response.isSuccessful() && response.body() != null && response.body().success) {
+                                setResult(RESULT_OK);
+                                sheet.dismiss();
+                                if (!getIntent().getBooleanExtra("compose", false)) loadPosts(false);
+                                Toast.makeText(CommunityActivity.this, "Đã đăng bài.", Toast.LENGTH_SHORT).show();
+                            } else {
+                                form.btnSubmitPost.setEnabled(true);
+                                form.tvMediaStatus.setText(response.code() == 409 ? "Bạn đã tham gia tuần này." : "Chưa đăng được bài. Kiểm tra nội dung và thử lại.");
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Throwable t1) {
+                            if (activePostSheet == form) { form.btnSubmitPost.setEnabled(true); form.tvMediaStatus.setText("Chưa gửi được. Kiểm tra kết nối."); }
+                        }
+                    });
+        });
+        sheet.show();
+    }
+
+    static class VH extends RecyclerView.ViewHolder {
+        final ItemCommunityPostBinding b;
+
+        VH(ItemCommunityPostBinding b) {
+            super(b.getRoot());
+            this.b = b;
+        }
+    }
+}

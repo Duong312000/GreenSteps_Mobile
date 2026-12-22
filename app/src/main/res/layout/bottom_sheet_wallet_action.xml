@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/gs_bg_primary"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tvWalletSheetTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/ui_tv_wallet_sheet_title"
+        android:textColor="@color/gs_text_primary"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/amountBox"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/ui_so_tien_vnd_hoac_so_diem_xanh_hint"
+        app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etSheetAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilSheetTarget"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:hint="@string/ui_til_sheet_target_hint"
+        app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+        app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etSheetTarget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <EditText android:id="@+id/bank" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/bank_name" android:inputType="textCapWords"/>
+    <EditText android:id="@+id/holder" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/bank_holder" android:inputType="textCapWords"/>
+    <TextView android:id="@+id/formError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/gs_status_error_text" android:accessibilityLiveRegion="polite"/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSheetConfirm"
+        style="@style/Widget.GreenSteps.PrimaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/ui_btn_sheet_confirm" />
+
+</LinearLayout>

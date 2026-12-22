@@ -1,0 +1,127 @@
+package com.greensteps.mobile.data.model;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.annotations.SerializedName;
+import com.greensteps.mobile.config.AppConfig;
+
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
+import java.util.List;
+
+public class CatalogItem implements Serializable {
+    public String id;
+    public String title;
+    public String name;
+    @SerializedName("name_service")
+    public String nameService;
+    public String destination;
+    public String days;
+    public String type;
+    public String style;
+    public String description;
+    public String image;
+
+    @SerializedName("image_url")
+    public String imageUrl;
+
+    public JsonElement cost;
+    public JsonElement carbon;
+    public Double rating;
+
+    @SerializedName("votes_count")
+    public Integer votesCount;
+
+    @SerializedName("reviews_count")
+    public Integer reviewsCount;
+
+    public List<String> tags;
+    public List<String> badges;
+    public List<String> highlights;
+    public Boolean bookingEnabled;
+
+    public boolean isTour;
+
+    public String getDisplayTitle() {
+        if (title != null && !title.trim().isEmpty()) return title.trim();
+        if (name != null && !name.trim().isEmpty()) return name.trim();
+        if (nameService != null && !nameService.trim().isEmpty()) return nameService.trim();
+        return "Dịch vụ GreenSteps";
+    }
+
+    public String getDisplayImage() {
+        String raw = (image != null && !image.trim().isEmpty()) ? image : imageUrl;
+        return AppConfig.resolveImageUrl(raw);
+    }
+
+    public double getPriceValue() {
+        if (cost == null || cost.isJsonNull()) return 0;
+        try {
+            if (cost.isJsonPrimitive()) {
+                if (cost.getAsJsonPrimitive().isNumber()) return cost.getAsDouble();
+                String s = cost.getAsString().trim().replaceAll("[^0-9.,]", "");
+                if (s.matches("[0-9]{1,3}([.,][0-9]{3})+")) s = s.replaceAll("[.,]", "");
+                else s = s.replace(',', '.');
+                return s.isEmpty() ? 0 : Double.parseDouble(s);
+            }
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
+    public double getSortPrice(boolean descending) {
+        double price = getPriceValue();
+        if (price <= 0) return Double.POSITIVE_INFINITY;
+        return descending ? -price : price;
+    }
+
+    public String getGstcBadgeText() {
+        if (badges != null && !badges.isEmpty()) {
+            return badges.get(0);
+        }
+        if (tags != null && !tags.isEmpty()) {
+            return tags.get(0);
+        }
+        return "";
+    }
+
+    public String getMetaLine() {
+        String dest = (destination != null && !destination.trim().isEmpty()) ? destination.trim() : "Việt Nam";
+        String duration = (days != null && !days.trim().isEmpty()) ? days.trim() : (type != null ? type : "Trải nghiệm xanh");
+        if (duration.matches("[0-9]+")) duration += " ngày";
+        return dest + " • " + duration;
+    }
+
+    private void writeObject(ObjectOutputStream out) throws IOException {
+        out.writeUTF(new Gson().toJson(this));
+    }
+
+    private void readObject(ObjectInputStream in) throws IOException {
+        String json = in.readUTF();
+        CatalogItem parsed = new Gson().fromJson(json, CatalogItem.class);
+        if (parsed != null) {
+            this.id = parsed.id;
+            this.title = parsed.title;
+            this.name = parsed.name;
+            this.nameService = parsed.nameService;
+            this.destination = parsed.destination;
+            this.days = parsed.days;
+            this.type = parsed.type;
+            this.style = parsed.style;
+            this.description = parsed.description;
+            this.image = parsed.image;
+            this.imageUrl = parsed.imageUrl;
+            this.cost = parsed.cost;
+            this.carbon = parsed.carbon;
+            this.rating = parsed.rating;
+            this.votesCount = parsed.votesCount;
+            this.reviewsCount = parsed.reviewsCount;
+            this.tags = parsed.tags;
+            this.badges = parsed.badges;
+            this.highlights = parsed.highlights;
+            this.bookingEnabled = parsed.bookingEnabled;
+            this.isTour = parsed.isTour;
+        }
+    }
+}

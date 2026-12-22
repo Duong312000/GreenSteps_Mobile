@@ -1,0 +1,72 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/gs_bg_canvas" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="6dp">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/ui_tro_ly_ai" android:textStyle="bold" android:textSize="22sp" android:textColor="@color/gs_text_primary"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/togglePlans" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/ui_lich_trinh_da_luu"/>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/welcome" android:layout_marginHorizontal="16dp" android:clipToOutline="true" android:background="@drawable/gs_mist">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:background="@drawable/gs_horizon" android:paddingStart="18dp" android:paddingEnd="16dp" android:paddingTop="22dp" android:paddingBottom="12dp">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  app:fontFamily="serif" android:fontFamily="serif" android:textSize="23sp" android:textColor="#FFFFFF" android:textStyle="bold" android:text="@string/ui_ban_muon_di_dau" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:textSize="13sp" android:paddingEnd="22dp" android:textColor="#EBF6E5" android:text="@string/ui_cho_minh_biet_diem_den_so_ngay_va_ngan_sach_n" android:layout_marginBottom="12dp" android:layout_marginTop="4dp" />
+                </LinearLayout>
+                <ImageView  android:layout_width="56dp" android:layout_height="56dp"
+                    android:layout_marginStart="8dp" android:layout_marginBottom="10dp" android:src="@drawable/ic_sprout_guide" android:contentDescription="@null"/>
+            </LinearLayout>
+
+    </FrameLayout>
+    <include android:id="@+id/chat" layout="@layout/activity_ai_chat" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+    <androidx.core.widget.NestedScrollView android:id="@+id/plans" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="14dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/ui_lich_trinh_da_luu"
+            android:textColor="@color/gs_text_primary"
+            app:fontFamily="serif" android:fontFamily="serif" android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCreateItinerary"
+            style="@style/Widget.GreenSteps.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="36dp"
+            android:text="@string/ui_btn_create_itinerary" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvItineraries"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:nestedScrollingEnabled="false"
+            android:clipToPadding="false"
+            android:padding="16dp" />
+
+        <TextView
+            android:id="@+id/tvItineraryEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:background="@drawable/gs_paper" android:layout_margin="16dp" android:drawableTop="@drawable/ic_brand_leaf" android:drawablePadding="12dp"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="@string/ui_tv_itinerary_empty"
+            android:textColor="@color/gs_text_muted"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

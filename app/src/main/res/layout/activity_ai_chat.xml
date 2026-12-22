@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/gs_bg_canvas"
+    android:orientation="vertical">
+
+    <LinearLayout android:id="@+id/chatHeader"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@color/gs_bg_primary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/ui_btn_back_description"
+            android:src="@drawable/ic_arrow_back" />
+
+        <ImageView android:id="@+id/guide" android:layout_width="38dp" android:layout_height="38dp"
+            android:src="@drawable/ic_sprout_guide" android:contentDescription="@null"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/ui_tro_ly_du_lich_ai_green_steps"
+            android:textColor="@color/gs_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/gs_border_hairline" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvChat"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:padding="16dp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/aiStatus" android:textSize="13sp" android:textColor="@color/gs_primary" android:visibility="gone" android:padding="12dp" android:accessibilityLiveRegion="polite" android:text="@string/ui_ai_status" />
+    <HorizontalScrollView android:id="@+id/prompts" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:scrollbars="none">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/askBudget" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/ui_ask_budget" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/askTrip" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/ui_ask_trip" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/gs_border_hairline" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/gs_bg_primary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <EditText
+            android:id="@+id/etChatInput"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_surface_hairline"
+            android:hint="@string/ui_et_chat_input_hint"
+            android:inputType="text" android:imeOptions="actionSend"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/gs_text_primary"
+            android:textSize="14sp"  android:importantForAutofill="no"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSendChat"
+            style="@style/Widget.GreenSteps.PrimaryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minHeight="48dp"
+            android:text="@string/ui_btn_send_chat" />
+    </LinearLayout>
+</LinearLayout>

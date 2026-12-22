@@ -1,0 +1,205 @@
+package com.greensteps.mobile;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.greensteps.mobile.data.network.ApiClient;
+import com.greensteps.mobile.data.network.GreenStepsApi;
+import com.greensteps.mobile.ui.*;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import okhttp3.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+@SdkSuppress(minSdkVersion = 29)
+public class InteractionFlowTest {
+    private final Instrumentation device = InstrumentationRegistry.getInstrumentation();
+    private final AtomicInteger writes = new AtomicInteger();
+    private final AtomicReference<String> payload = new AtomicReference<>("");
+    private Activity activity;
+    private Field api;
+    private Object previous;
+    private volatile boolean failWrite;
+
+    @Before public void mockServer() throws Exception {
+        api = ApiClient.class.getDeclaredField("instance");
+        api.setAccessible(true);
+        previous = api.get(null);
+        // Every request terminates here. No socket or credentials are used.
+        OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> {
+            Request r = chain.request();
+            String path = r.url().encodedPath();
+            String json = "{\"success\":true}";
+            if (r.method().equals("POST")) {
+                okio.Buffer data = new okio.Buffer();
+                if (r.body() != null) r.body().writeTo(data);
+                payload.set(data.readUtf8());
+                writes.incrementAndGet();
+                if (failWrite) throw new IOException("Test offline");
+                if (path.equals("/ai/chat")) json = "{\"success\":true,\"reply\":\"AI answer\"}";
+            } else if (path.equals("/community/posts")) {
+                json = "[{\"id\":\"P1\",\"text\":\"Test post\",\"author\":\"User\"}]";
+            } else if (path.endsWith("/comments")) {
+                json = "[{\"id\":\"C1\",\"text\":\"Comment test\",\"author\":\"User\"}]";
+            } else if (path.equals("/favorites")) {
+                json = "{\"success\":true,\"total\":1,\"data\":[{\"target_id\":\"T1\",\"target_type\":\"tour\",\"price\":130000,\"name\":\"Test tour\"}]}";
+            } else if (path.equals("/tours/search")) {
+                json = "[{\"id\":\"T1\",\"title\":\"Test tour\",\"cost\":130000}]";
+            } else if (path.equals("/services/search")) {
+                throw new IOException("Test service offline");
+            } else if (path.equals("/bookings/B1")) {
+                json = "{\"success\":true,\"booking\":{\"id\":\"B1\",\"status\":\"deposit\",\"escrow_status\":\"holding\",\"title\":\"Test\"}}";
+            } else if (path.equals("/change-requests")) {
+                json = "[{\"booking_id\":\"B2\",\"type\":\"date_change\",\"status\":\"pending\",\"new_content\":{\"date\":\"2099-01-01\"}}]";
+            } else if (path.equals("/wallet/overview")) {
+                json = "{\"success\":true,\"wallet\":{\"registered\":true,\"available_balance\":120000}}";
+            } else if (path.equals("/wallet/transactions")) {
+                json = "{\"success\":true,\"transactions\":[]}";
+            }
+            return new Response.Builder().request(r).protocol(Protocol.HTTP_1_1).code(200)
+                    .message("OK").body(ResponseBody.create(MediaType.get("application/json"),json)).build();
+        }).build();
+        api.set(null, new Retrofit.Builder().baseUrl("https://test.invalid/").client(client)
+                .addConverterFactory(GsonConverterFactory.create()).build().create(GreenStepsApi.class));
+    }
+
+    private void open(Class<? extends Activity> type) {
+        Intent i = new Intent(device.getTargetContext(), type).putExtra("bookingId","B1")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (type == MainActivity.class) i.putExtra("tab",R.id.nav_itinerary);
+        Instrumentation.ActivityMonitor monitor = device.addMonitor(type.getName(),null,false);
+        try {
+            device.getTargetContext().startActivity(i);
+            activity = monitor.waitForActivityWithTimeout(120000);
+            assertNotNull("Activity did not open: " + type.getSimpleName(),activity);
+            device.waitForIdleSync();
+        } finally {
+            device.removeMonitor(monitor);
+        }
+    }
+
+    @After public void cleanup() throws Exception {
+        if (activity != null) device.runOnMainSync(activity::finish);
+        device.waitForIdleSync();
+        api.set(null, previous);
+    }
+
+    private View view(int id) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            View match = root.findViewById(id);
+            if (match != null && match.isShown()) return match;
+        }
+        return null;
+    }
+
+    private void await(BooleanSupplier check) {
+        long end = SystemClock.elapsedRealtime() + 45000;
+        boolean[] result = {false};
+        do {
+            device.runOnMainSync(() -> result[0] = check.getAsBoolean());
+            if (result[0]) return;
+            SystemClock.sleep(120);
+        } while (SystemClock.elapsedRealtime() < end);
+        fail("Timed out waiting for " + activity.getClass().getSimpleName());
+    }
+
+    private void click(int id) {
+        await(() -> view(id) != null && view(id).isEnabled());
+        device.runOnMainSync(() -> view(id).performClick());
+        device.waitForIdleSync();
+    }
+
+    @Test public void cancelCanBeAbortedAndLostResponseLocksActions() {
+        open(BookingDetailActivity.class);
+        click(R.id.btnCancelBookingDetail);
+        click(android.R.id.button2);
+        assertEquals(0,writes.get());
+        failWrite = true;
+        click(R.id.btnCancelBookingDetail);
+        click(android.R.id.button1);
+        await(() -> ((TextView)view(R.id.tvBookingDetailSummary)).getText().toString().contains("Chưa rõ"));
+        assertEquals(1,writes.get());
+        assertTrue(payload.get().contains("B1"));
+        device.runOnMainSync(() -> assertFalse(view(R.id.btnCancelBookingDetail).isEnabled()));
+    }
+
+    @Test public void walletReviewAllowsEditingWithoutSending() {
+        open(WalletActivity.class);
+        click(R.id.btnTransfer);
+        click(R.id.btnSheetConfirm);
+        await(() -> ((TextView)view(R.id.formError)).length() > 0);
+        device.runOnMainSync(() -> {
+            ((TextView)view(R.id.etSheetAmount)).setText("10000");
+            ((TextView)view(R.id.etSheetTarget)).setText("demo@example.org");
+        });
+        click(R.id.btnSheetConfirm);
+        click(android.R.id.button2);
+        assertEquals(0,writes.get());
+        click(R.id.btnSheetConfirm);
+        click(android.R.id.button1);
+        await(() -> writes.get() == 1);
+        assertTrue(payload.get().contains("demo@example.org"));
+        assertTrue(payload.get().contains("\"amount\":10000"));
+        await(() -> view(R.id.btnSheetConfirm) == null);
+    }
+
+    @Test public void inlineChatAndComments() {
+        open(MainActivity.class);
+        click(R.id.askTrip);
+        click(R.id.btnSendChat);
+        await(() -> view(R.id.btnSendChat).isEnabled() && writes.get() == 1);
+        click(R.id.togglePlans);
+        await(() -> view(R.id.btnCreateItinerary) != null);
+        click(R.id.togglePlans);
+        await(() -> view(R.id.rvChat) != null &&
+                ((androidx.recyclerview.widget.RecyclerView)view(R.id.rvChat)).getAdapter().getItemCount() == 2);
+        device.runOnMainSync(() -> ((TextView)view(R.id.etChatInput)).setText("Next"));
+        click(R.id.btnSendChat);
+        await(() -> writes.get() == 2 && payload.get().contains("AI answer"));
+        click(R.id.nav_community);
+        click(R.id.action_comment);
+        await(() -> view(R.id.comments) != null && ((TextView)view(R.id.comments)).getText().toString().contains("Comment test"));
+        assertEquals(2, writes.get());
+    }
+
+    @Test public void favoriteApiFieldsAreRendered() {
+        open(FavoritesActivity.class);
+        await(() -> view(R.id.tvFavPrice) != null && ((TextView)view(R.id.tvFavPrice)).getText().toString().contains("130.000"));
+        assertEquals(0,writes.get());
+    }
+
+    @Test public void partialSearchRetainsTours() {
+        open(GlobalSearchActivity.class);
+        device.runOnMainSync(() -> {
+            TextView input = activity.findViewById(R.id.etGlobalSearch);
+            input.setText("tour");
+            input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        });
+        await(() -> view(R.id.searchWarning) != null && view(R.id.tvTitle) != null);
+        click(R.id.filterPrice);
+        click(android.R.id.button2);
+        assertEquals(0, writes.get());
+    }
+
+    @Test public void revokeCanBeCancelled() {
+        open(AccountSecurityActivity.class);
+        click(R.id.btnRevokeOthers);
+        click(android.R.id.button2);
+        assertEquals(0,writes.get());
+    }
+}

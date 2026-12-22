@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/gs_bg_primary"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/ui_btn_back_description"
+            android:src="@drawable/ic_arrow_back" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/ui_chi_tiet_phuong_tien_xanh"
+            android:textColor="@color/gs_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/gs_border_hairline" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <ImageView android:id="@+id/reservationPhoto" android:layout_width="match_parent" android:layout_height="196dp"
+                android:visibility="gone" android:background="@drawable/gs_paper" android:clipToOutline="true"
+                android:layout_marginBottom="14dp" android:scaleType="centerCrop" android:contentDescription="@null"/>
+
+            <TextView
+                android:id="@+id/tvTransTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/gs_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTransMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/gs_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvTransEmissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_badge_gstc"
+                android:padding="12dp"
+                android:visibility="gone"
+                android:textColor="@color/gs_primary"
+                android:textSize="13sp" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:hint="@string/ui_ngay_di_nhan_xe_yyyy_mm_dd_hint"
+                app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+                app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+                app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+                app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etTransDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="@string/ui_so_ve_so_xe_hint"
+                app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
+                app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
+                app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
+                app:boxCornerRadiusTopStart="@dimen/gs_radius_control">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etTransSeats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:text="@string/ui_et_trans_seats" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBookTransport"
+                style="@style/Widget.GreenSteps.PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/ui_btn_book_transport" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

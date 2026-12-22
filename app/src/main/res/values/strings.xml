@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GreenSteps Travel</string>
+    <string name="nav_explore">Khám phá</string>
+    <string name="nav_itinerary">Lịch trình</string>
+    <string name="nav_bookings">Chuyến đi</string>
+    <string name="nav_profile">Cá nhân</string>
+
+    <string name="offline_banner_text">Không có kết nối mạng — Đang hiển thị dữ liệu lưu đệm</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_book_now">Đặt ngay</string>
+    <string name="action_confirm_booking">Xác nhận đặt chỗ</string>
+    <string name="loading_text">Đang tải dữ liệu…</string>
+    <string name="empty_catalog_text">Không tìm thấy tour hoặc dịch vụ phù hợp.</string>
+    <string name="challenge_heading">Thử thách tuần này</string>
+    <string name="challenge_open">Xem thử thách và bảng xếp hạng →</string>
+</resources>

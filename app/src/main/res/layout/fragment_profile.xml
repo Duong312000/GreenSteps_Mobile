@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/gs_bg_canvas"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/gs_paper" android:clipToOutline="true">
+        <ImageView android:id="@+id/profileCover" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/gs_cover_fade" android:paddingTop="76dp" android:paddingBottom="18dp" android:paddingHorizontal="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            >
+
+            <ImageView
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:background="@drawable/bg_circle_mint"
+                android:contentDescription="@string/ui_anh_dai_dien_description"
+                android:padding="12dp"
+                android:src="@drawable/ic_nav_profile" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvProfileName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/ui_tv_profile_name"
+                    android:textColor="@color/gs_white"
+                    app:fontFamily="serif" android:fontFamily="serif" android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvProfileEmail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/gs_accent_mint_bg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditProfile"
+                style="@style/Widget.GreenSteps.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/ui_btn_edit_profile"
+                android:textColor="@color/gs_white"
+                android:visibility="gone"
+                app:strokeColor="@color/gs_white" />
+        </LinearLayout>
+
+        </FrameLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/loginNow" style="@style/Widget.GreenSteps.PrimaryButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/login_now" android:visibility="gone"/>
+        <!-- Highlighted My Bookings & E-Ticket Card (2-tap access) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/rowMyBookings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/gs_bg_primary"
+            app:cardCornerRadius="@dimen/gs_radius_container"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/gs_border_hairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_circle_mint"
+                    android:contentDescription="@string/ui_chuyen_di_description"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_nav_bookings" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ui_chuyen_di_cua_toi"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ui_xem_ve_thanh_toan_va_doi_lich"
+                        android:textColor="@color/gs_text_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/ui_mo_description"
+                    android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 3-Column Quick Stats Cards (Wallet, Favorites, Vouchers) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/rowWallet"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="@color/gs_bg_primary"
+                app:cardCornerRadius="@dimen/gs_radius_container"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/gs_border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@string/ui_vi_description"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_wallet" />
+
+                    <TextView
+                        android:id="@+id/tvWalletBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/ui_tv_wallet_balance"
+                        android:textColor="@color/gs_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ui_vi_xanh"
+                        android:textColor="@color/gs_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/rowFavorites"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="@color/gs_bg_primary"
+                app:cardCornerRadius="@dimen/gs_radius_container"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/gs_border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@string/ui_yeu_thich_description"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_favorite_filled" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/ui_chip_saved_posts"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ui_yeu_thich_description"
+                        android:textColor="@color/gs_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/rowVouchers"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="@color/gs_bg_primary"
+                app:cardCornerRadius="@dimen/gs_radius_container"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/gs_border_hairline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@string/ui_voucher_description"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_gift" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/ui_chip_promo"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ui_ma_giam_gia"
+                        android:textColor="@color/gs_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- Clean Icon Menu Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/gs_bg_primary"
+            app:cardCornerRadius="@dimen/gs_radius_container"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/gs_border_hairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowLookup"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@null"
+                        android:padding="7dp"
+                        android:src="@android:drawable/ic_menu_search" app:tint="@color/gs_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/ui_tra_cuu_don_dat_cho"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="14sp" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@string/ui_mo_description"
+                        android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/gs_border_hairline" />
+
+                <LinearLayout
+                    android:id="@+id/rowSecurity"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@string/ui_bao_mat_description"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_security" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/ui_bao_mat_va_dang_nhap"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="14sp" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@string/ui_mo_description"
+                        android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/gs_border_hairline" />
+
+                <LinearLayout
+                    android:id="@+id/rowHelpCenter"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_mint"
+                        android:contentDescription="@string/ui_ho_tro_description"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_help" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/ui_ho_tro_va_chinh_sach"
+                        android:textColor="@color/gs_text_primary"
+                        android:textSize="14sp" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@string/ui_mo_description"
+                        android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout android:id="@+id/weeklyChallenge" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp"
+            android:background="@drawable/gs_mist" android:layout_marginTop="12dp" android:foreground="?attr/selectableItemBackground">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/challengeStatus" android:textSize="14sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:text="@string/challenge_heading" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/challengeSummary" android:textSize="13sp" android:textColor="@color/gs_text_primary" android:layout_marginTop="6dp" android:text="@string/challenge_open" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/appearance" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="12dp" android:paddingHorizontal="16dp"
+            android:minHeight="54dp" android:background="@drawable/gs_paper" android:foreground="?attr/selectableItemBackground">
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:textSize="14sp" android:textColor="@color/gs_text_primary" android:text="@string/ui_giao_dien" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/appearanceLabel" android:textSize="14sp" android:textColor="@color/gs_primary" android:text="@string/ui_appearance_label" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/recentSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:textSize="16sp" android:textColor="@color/gs_text_primary" android:textStyle="bold" android:text="@string/ui_vua_xem" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/clearRecent" android:textSize="13sp" android:textColor="@color/gs_primary" android:minHeight="48dp" android:gravity="center" android:text="@string/ui_clear_recent" />
+            </LinearLayout>
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/recentGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false"/>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResumePending"
+            style="@style/Widget.GreenSteps.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/ui_btn_resume_pending"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAuthOrLogout"
+            style="@style/Widget.GreenSteps.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/ui_btn_auth_or_logout" />
+
+    </LinearLayout>
+</ScrollView>

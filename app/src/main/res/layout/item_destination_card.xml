@@ -1,0 +1,7 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="124dp" android:layout_height="142dp" android:layout_marginEnd="12dp" android:background="@drawable/gs_paper" android:stateListAnimator="@animator/gs_press" android:clipToOutline="true">
+    <ImageView android:id="@+id/ivDestImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="bottom" android:background="@drawable/gs_shade" android:padding="10dp" android:paddingTop="32dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvDestName" android:textSize="15sp" android:textColor="#FFFFFF" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvDestRegion" android:textSize="11sp" android:textColor="#E3F8F0" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+</FrameLayout>

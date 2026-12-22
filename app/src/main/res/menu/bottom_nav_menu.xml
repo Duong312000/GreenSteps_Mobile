@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_explore"
+        android:icon="@drawable/ic_nav_explore"
+        android:title="@string/ui_nav_explore" />
+    <item
+        android:id="@+id/nav_community"
+        android:icon="@drawable/ic_community"
+        android:title="@string/ui_cong_dong" />
+    <item
+        android:id="@+id/nav_itinerary"
+        android:icon="@drawable/ic_ai_spark"
+        android:title="@string/ui_tro_ly_ai" />
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_nav_profile"
+        android:title="@string/ui_nav_profile" />
+</menu>
