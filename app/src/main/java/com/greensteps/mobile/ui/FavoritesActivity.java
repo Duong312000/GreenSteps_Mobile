@@ -65,7 +65,7 @@ public class FavoritesActivity extends AppCompatActivity {
                         .placeholder(R.color.gs_surface_subtle)
                         .error(R.color.gs_surface_subtle)
                         .centerCrop()
-                        .into(holder.b.ivFavThumb);
+                        .transition(Motion.photoFade()).into(holder.b.ivFavThumb);
                 holder.itemView.setOnClickListener(v -> openFavorite(fav));
                 holder.b.btnFavRemove.setOnClickListener(v ->
                         new com.google.android.material.dialog.MaterialAlertDialogBuilder(FavoritesActivity.this)

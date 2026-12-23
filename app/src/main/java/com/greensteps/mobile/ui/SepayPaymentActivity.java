@@ -71,6 +71,13 @@ public class SepayPaymentActivity extends AppCompatActivity {
 
         binding.webSepay.getSettings().setJavaScriptEnabled(true);
         binding.webSepay.setWebViewClient(new WebViewClient());
+        binding.webSepay.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override public void onProgressChanged(android.webkit.WebView view, int progress) {
+                if (isDestroyed() || isFinishing()) return;
+                binding.pageProgress.setVisibility(progress < 100 ? android.view.View.VISIBLE : android.view.View.GONE);
+                binding.pageProgress.setProgress(progress);
+            }
+        });
 
         createSepayCheckoutSession();
     }
@@ -122,13 +129,24 @@ public class SepayPaymentActivity extends AppCompatActivity {
         pollHandler.postDelayed(pollTask, AppConfig.SEPAY_POLL_INTERVAL_MS);
     }
 
+    private boolean checking;
     private void checkServerStatus() {
+        if (checking || isSettled || isFinishing() || isDestroyed()) return;
+        checking = true;
+        binding.btnCheckStatusNow.setEnabled(false);
         ApiClient.get(this).getSepayStatus(bookingId, capability)
                 .enqueue(new Callback<>() {
                     @Override
                     public void onResponse(@NonNull Call<SepayModels.SepayStatusResponse> call,
                                            @NonNull Response<SepayModels.SepayStatusResponse> response) {
-                        if (!response.isSuccessful() || response.body() == null || !response.body().success) return;
+                        if (isDestroyed() || isFinishing() || isSettled) return;
+                        checking = false;
+                        binding.btnCheckStatusNow.setEnabled(true);
+                        if (!response.isSuccessful() || response.body() == null || !response.body().success) {
+                            binding.tvSepayPollStatus.setText("Chưa đọc được trạng thái đơn. Nếu đã chuyển khoản, đừng chuyển lần nữa.");
+                            return;
+                        }
+                        binding.tvSepayPollStatus.setText("Đang chờ xác nhận từ ngân hàng. Chỉ chuyển khoản một lần.");
                         SepayModels.SepayStatusResponse res = response.body();
                         String bStatus = res.booking != null ? res.booking.status : null;
                         String pStatus = res.booking != null ? res.booking.paymentStatus : null;
@@ -161,7 +179,10 @@ public class SepayPaymentActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(@NonNull Call<SepayModels.SepayStatusResponse> call, @NonNull Throwable t) {
-                        // Keep polling silently on transient mobile network drop
+                        if (isDestroyed() || isFinishing() || isSettled) return;
+                        checking = false;
+                        binding.btnCheckStatusNow.setEnabled(true);
+                        binding.tvSepayPollStatus.setText("Mất kết nối. Kiểm tra lại khi có mạng. Đừng chuyển khoản lần nữa.");
                     }
                 });
     }

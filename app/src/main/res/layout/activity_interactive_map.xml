@@ -28,9 +28,10 @@
             android:paddingHorizontal="8dp">
 
             <ImageButton
+                android:stateListAnimator="@animator/gs_press"
                 android:id="@+id/btnBack"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/ui_btn_back_description"
                 android:src="@drawable/ic_arrow_back" />
@@ -96,8 +97,8 @@
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/ivMapPlacePhoto"
-                android:layout_width="76dp"
-                android:layout_height="76dp"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
                 android:background="@drawable/bg_image_placeholder"
                 android:contentDescription="@string/ui_iv_map_place_photo_description"
                 android:scaleType="centerCrop"

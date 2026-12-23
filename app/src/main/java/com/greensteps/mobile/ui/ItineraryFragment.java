@@ -77,6 +77,7 @@ public class ItineraryFragment extends Fragment {
             boolean plans = binding.plans.getVisibility() != View.VISIBLE;
             binding.plans.setVisibility(plans ? View.VISIBLE : View.GONE);
             binding.chat.getRoot().setVisibility(plans ? View.GONE : View.VISIBLE);
+            Motion.rise(plans ? binding.plans : binding.chat.getRoot());
             binding.welcome.setVisibility(plans || chat.hasMessages() ? View.GONE : View.VISIBLE);
             binding.togglePlans.setText(plans ? "Trở về chat" : "Lịch trình đã lưu");
             if (plans) {
@@ -91,6 +92,12 @@ public class ItineraryFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         if (binding.plans.getVisibility() == View.VISIBLE) loadItineraries();
+    }
+
+    void suggestDestination(String name) {
+        if (chat == null || binding == null) return;
+        if (binding.plans.getVisibility() == View.VISIBLE) binding.togglePlans.performClick();
+        chat.suggestDestination(name);
     }
 
     private void openCreateDialog() {
@@ -158,7 +165,8 @@ public class ItineraryFragment extends Fragment {
 
     private void loadItineraries() {
         binding.tvItineraryEmpty.setOnClickListener(null);
-        binding.tvItineraryEmpty.setText("Bạn chưa lưu lịch trình nào.");
+        binding.tvItineraryEmpty.setText(com.greensteps.mobile.R.string.plan_loading);
+        binding.tvItineraryEmpty.setVisibility(View.VISIBLE);
         if (!sessionManager.isLoggedIn() || sessionManager.getUserId().isEmpty()) {
             binding.tvItineraryEmpty.setText("Lưu lại hành trình yêu thích\n\nĐăng nhập để xem lịch trình của bạn →");
             binding.tvItineraryEmpty.setOnClickListener(v -> startActivity(new android.content.Intent(requireContext(), AuthActivity.class)));
@@ -179,6 +187,7 @@ public class ItineraryFragment extends Fragment {
                             List<ItineraryModels.ItineraryItem> list = response.body();
                             dbHelper.putJson(GreenStepsDbHelper.KEY_ITINERARIES + ":" + sessionManager.getUserId(), gson.toJson(list));
                             adapter.submitList(list);
+                            binding.tvItineraryEmpty.setText(com.greensteps.mobile.R.string.plan_empty);
                             binding.tvItineraryEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
                         } else {
                             loadCachedItineraries();
@@ -200,11 +209,14 @@ public class ItineraryFragment extends Fragment {
             List<ItineraryModels.ItineraryItem> list = gson.fromJson(cached, t);
             if (list != null && !list.isEmpty()) {
                 adapter.submitList(list);
+                com.google.android.material.snackbar.Snackbar.make(binding.getRoot(),com.greensteps.mobile.R.string.catalog_cached,com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(com.greensteps.mobile.R.string.action_retry,v -> loadItineraries()).show();
                 binding.tvItineraryEmpty.setVisibility(View.GONE);
                 return;
             }
         }
         adapter.submitList(new ArrayList<>());
+        binding.tvItineraryEmpty.setText(getString(com.greensteps.mobile.R.string.list_issue, "lịch trình"));
+        binding.tvItineraryEmpty.setOnClickListener(v -> loadItineraries());
         binding.tvItineraryEmpty.setVisibility(View.VISIBLE);
     }
 

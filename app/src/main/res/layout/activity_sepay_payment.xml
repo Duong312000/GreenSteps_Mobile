@@ -13,9 +13,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description_2"
             android:src="@drawable/ic_arrow_back" />
@@ -32,7 +33,7 @@
     </LinearLayout>
 
     <TextView
-        android:id="@+id/tvSepayPollStatus"
+        android:id="@+id/tvSepayPollStatus" android:accessibilityLiveRegion="polite"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/gs_status_pending_bg"
@@ -42,6 +43,9 @@
         android:textColor="@color/gs_status_pending_text"
         android:textSize="12sp" />
 
+    <ProgressBar android:id="@+id/pageProgress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp" android:max="100"
+        android:visibility="gone" android:progressTint="@color/gs_primary"/>
     <WebView
         android:id="@+id/webSepay"
         android:layout_width="match_parent"

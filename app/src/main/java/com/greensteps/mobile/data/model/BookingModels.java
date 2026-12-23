@@ -68,6 +68,15 @@ public final class BookingModels {
 
         @SerializedName("operation_status") public String operationStatus;
 
+        public boolean completedTour() {
+            return ("tour".equals(type) || (type == null && tourTitle != null))
+                    && ("completed".equals(status) || "completed".equals(operationStatus))
+                    && !"refunded".equals(escrowStatus) && !"refund_pending".equals(escrowStatus)
+                    && !"refunded".equals(paymentStatus) && !"expired".equals(paymentStatus)
+                    && com.greensteps.mobile.domain.BookingStateMachine.fromBackend(status, paymentStatus, null)
+                    == com.greensteps.mobile.domain.BookingStateMachine.State.SUCCESS;
+        }
+
         public String displayStatus() {
             com.greensteps.mobile.domain.BookingStateMachine.State state =
                     com.greensteps.mobile.domain.BookingStateMachine.fromBackend(status, paymentStatus, null);

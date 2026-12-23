@@ -65,10 +65,37 @@ public class CommunityFragment extends Fragment {
             }
 
             @Override
+            public void onBindViewHolder(@NonNull VH holder, int position, @NonNull java.util.List<Object> changes) {
+                if (changes.isEmpty() || tabMode == 2 || (!changes.contains("reaction") && !changes.contains("confirmed"))) {
+                    onBindViewHolder(holder, position);
+                    return;
+                }
+                bindReaction(holder, items.get(position));
+                if (changes.contains("confirmed")) Motion.acknowledge(holder.b.labelLike);
+            }
+
+            private void bindReaction(VH holder, CustomerModels.CommunityPost post) {
+                holder.b.tvPostStats.setText(holder.itemView.getResources().getString(R.string.post_engagement, post.getLikesCount(), post.getCommentsCount()));
+                boolean active = liked.contains(post.id);
+                holder.b.labelLike.setText(active ? R.string.feed_liked : R.string.feed_like);
+                int color = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(),
+                        active ? R.color.gs_primary : R.color.gs_text_secondary);
+                holder.b.labelLike.setTextColor(color);
+                holder.b.labelLike.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(color));
+                holder.b.actionLike.setEnabled(!pendingLikes.contains(post.id));
+                holder.b.actionLike.setAlpha(pendingLikes.contains(post.id) ? .55f : 1f);
+                holder.b.actionLike.setSelected(active);
+                holder.b.actionLike.setBackgroundColor(androidx.core.content.ContextCompat.getColor(
+                        holder.itemView.getContext(), active ? R.color.gs_mint_surface : R.color.gs_bg_primary));
+            }
+
+            @Override
             public void onBindViewHolder(@NonNull VH holder, int position) {
                 holder.b.expandPost.setVisibility(View.GONE);
                 holder.b.openTrip.setVisibility(View.GONE);
                 holder.b.tvPostContent.setMaxLines(5);
+                holder.b.album.setVisibility(View.GONE);
+                holder.b.extraPhotos.removeAllViews();
                 holder.b.ivPostPhoto.setOnClickListener(null);
                 holder.b.ivPostPhoto.setClickable(false);
                 holder.b.feedActions.setVisibility(View.GONE);
@@ -76,7 +103,7 @@ public class CommunityFragment extends Fragment {
                     FullApiModels.ChallengeResponse current = challenge;
                     holder.b.tvPostAuthor.setText(FormatUtils.safeText(current.title, "Thử thách tuần này"));
                     Glide.with(holder.itemView).clear(holder.b.ivPostAvatar);
-                    holder.b.ivPostAvatar.setImageResource(R.drawable.ic_brand_leaf);
+                    holder.b.ivPostAvatar.setImageResource(R.drawable.greensteps_logo_header);
                     holder.b.tvPostMeta.setText(current.participantCount == null
                             ? "Cộng đồng GreenSteps" : current.participantCount + " người tham gia");
                     holder.b.tvPostDestPill.setText(current.joined ? "Đã tham gia" : "Tuần này");
@@ -85,7 +112,7 @@ public class CommunityFragment extends Fragment {
                     holder.b.tvPostHashtags.setText("#" + current.tag());
                     String image = com.greensteps.mobile.config.AppConfig.resolveImageUrl(current.image);
                     holder.b.ivPostPhoto.setVisibility(image.isEmpty() ? View.GONE : View.VISIBLE);
-                    Glide.with(holder.itemView).load(image).centerCrop().error(R.drawable.ic_brand_leaf).into(holder.b.ivPostPhoto);
+                    Glide.with(holder.itemView).load(image).centerCrop().error(R.drawable.bg_image_placeholder).transition(Motion.photoFade()).into(holder.b.ivPostPhoto);
                     holder.b.tvPostStats.setVisibility(View.VISIBLE);
                     holder.b.tvPostStats.setText(current.reward());
                     holder.b.btnPostDetail.setVisibility(current.canJoin() ? View.VISIBLE : View.GONE);
@@ -107,7 +134,7 @@ public class CommunityFragment extends Fragment {
                     holder.b.tvPostDestPill.setText("Đã lưu");
                     holder.b.tvPostMeta.setText("");
                     Glide.with(holder.itemView).clear(holder.b.ivPostAvatar);
-                    holder.b.ivPostAvatar.setImageResource(R.drawable.ic_brand_leaf);
+                    holder.b.ivPostAvatar.setImageResource(R.drawable.greensteps_logo_header);
                     holder.b.tvPostAuthor.setText("Bài viết đã lưu");
                     holder.b.tvPostContent.setText(post.text == null ? "Đang tải bài viết…" : post.text);
                     holder.itemView.setOnClickListener(v -> {
@@ -176,21 +203,37 @@ public class CommunityFragment extends Fragment {
                             .placeholder(R.color.gs_surface_subtle)
                             .error(R.color.gs_surface_subtle)
                             .fitCenter()
-                            .into(holder.b.ivPostPhoto);
+                            .transition(Motion.photoFade()).into(holder.b.ivPostPhoto);
                     PhotoViewer.attach(holder.b.ivPostPhoto, photoUrl);
+                    if (post.images != null) {
+                        float scale = getResources().getDisplayMetrics().density;
+                        java.util.Set<String> seen = new java.util.HashSet<>();
+                        seen.add(photoUrl);
+                        for (String raw : post.images) {
+                            String url = com.greensteps.mobile.config.AppConfig.resolveImageUrl(raw);
+                            if (url.isEmpty() || !seen.add(url)) continue;
+                            android.widget.ImageView tile = new android.widget.ImageView(holder.itemView.getContext());
+                            int size = Math.round(104 * scale);
+                            android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(size,size);
+                            params.setMarginEnd(Math.round(5 * scale));
+                            holder.b.extraPhotos.addView(tile, params);
+                            tile.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                            Glide.with(holder.itemView).load(url).centerCrop().error(R.drawable.bg_image_placeholder).into(tile);
+                            PhotoViewer.attach(tile,url);
+                        }
+                        if (seen.size() > 1) {
+                            holder.b.album.setVisibility(View.VISIBLE);
+                            holder.b.album.scrollTo(0,0);
+                            for (int j = 0; j < holder.b.extraPhotos.getChildCount(); j++)
+                                holder.b.extraPhotos.getChildAt(j).setContentDescription(getString(R.string.photo_number,j+2,seen.size()));
+                        }
+                    }
                 }
 
                 holder.b.tvPostStats.setVisibility(View.VISIBLE);
-                holder.b.tvPostStats.setText(post.getLikesCount() + " lượt thích • " + post.getCommentsCount() + " bình luận");
                 holder.b.btnPostDetail.setVisibility(View.GONE);
                 holder.b.feedActions.setVisibility(View.VISIBLE);
-                boolean active = liked.contains(post.id);
-                holder.b.labelLike.setText(active ? R.string.feed_liked : R.string.feed_like);
-                int color = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(),
-                        active ? R.color.gs_primary : R.color.gs_text_secondary);
-                holder.b.labelLike.setTextColor(color);
-                holder.b.labelLike.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(color));
-                holder.b.actionLike.setEnabled(!pendingLikes.contains(post.id));
+                bindReaction(holder, post);
                 holder.b.actionLike.setOnClickListener(v -> toggleLike(post));
                 holder.b.actionComment.setOnClickListener(v -> quickComments(post));
                 holder.b.actionShare.setOnClickListener(v -> {
@@ -273,7 +316,7 @@ public class CommunityFragment extends Fragment {
             CustomerModels.CommunityPost item = items.get(i);
             if (!java.util.Objects.equals(item.id, id)) continue;
             if (changed) item.likes = Math.max(0, item.getLikesCount() + (active ? 1 : -1));
-            adapter.notifyItemChanged(i);
+            adapter.notifyItemChanged(i, changed ? "confirmed" : "reaction");
         }
     }
 
@@ -301,8 +344,7 @@ public class CommunityFragment extends Fragment {
                 pendingLikes.remove(id);
                 updateLike(id, ok != active);
                 if (binding == null) return;
-                if (ok) binding.rvCommFeed.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                else android.widget.Toast.makeText(requireContext(), "Chưa cập nhật được lượt thích.", android.widget.Toast.LENGTH_SHORT).show();
+                if (!ok) android.widget.Toast.makeText(requireContext(), "Chưa cập nhật được lượt thích.", android.widget.Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -354,6 +396,7 @@ public class CommunityFragment extends Fragment {
                         }
                     });
         });
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
         sheet.show();
         readComments(post.id,ui);
     }

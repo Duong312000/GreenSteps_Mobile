@@ -15,9 +15,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -56,20 +57,27 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Hero Balance Card -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/gs_paper" android:clipToOutline="true">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_hero_gradient"
+                android:background="@drawable/gs_contours"
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="@string/ui_so_du_kha_dung"
+                    android:drawableStart="@drawable/gs_mark" android:drawablePadding="10dp" android:gravity="center_vertical" android:text="@string/ui_so_du_kha_dung"
                     android:textColor="@color/gs_accent_mint_bg"
                     android:textSize="12sp" />
+                    <TextView android:id="@+id/toggleBalance" android:layout_width="wrap_content" android:layout_height="48dp"
+                        android:paddingHorizontal="12dp" android:gravity="center" android:textSize="13sp"
+                        android:background="@drawable/gs_glass" android:stateListAnimator="@animator/gs_press"
+                        android:textColor="#FFFFFF" android:text="Ẩn số dư" android:visibility="gone"/>
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvWalletSummary"
@@ -78,11 +86,13 @@
                     android:layout_marginTop="6dp"
                     android:text="@string/ui_tv_wallet_summary"
                     android:textColor="@color/gs_white"
-                    android:textSize="19sp"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
+                <TextView android:id="@+id/pointsSummary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:textSize="15sp" android:textColor="#FFDC73" android:textStyle="bold" android:visibility="gone"/>
             </LinearLayout>
 
-            <!-- 4 Quick Action Buttons (Opens BottomSheet) -->
+            </FrameLayout>
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -253,7 +263,7 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
-            <androidx.recyclerview.widget.RecyclerView
+            <com.greensteps.mobile.ui.RevealList
                 android:id="@+id/rvWalletTx"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

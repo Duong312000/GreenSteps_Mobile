@@ -35,7 +35,7 @@
         <TextView android:id="@+id/btnCommNewPost" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/gs_mist" android:foreground="?attr/selectableItemBackground"
             android:paddingHorizontal="14dp" android:layout_marginTop="8dp" android:minHeight="48dp" android:gravity="center_vertical"
-            android:drawableStart="@drawable/ic_brand_leaf" android:drawablePadding="10dp"
+            android:drawableStart="@drawable/ic_nav_profile" android:drawablePadding="10dp"
             android:text="@string/feed_prompt" android:textColor="@color/gs_text_secondary" android:textSize="14sp"/>
 
         <com.google.android.material.chip.ChipGroup
@@ -47,6 +47,7 @@
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
+                android:stateListAnimator="@animator/gs_press"
                 android:id="@+id/chipCommAll"
                 style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
@@ -59,6 +60,7 @@
                 android:text="@string/ui_chip_comm_all" />
 
             <com.google.android.material.chip.Chip
+                android:stateListAnimator="@animator/gs_press"
                 android:id="@+id/chipCommSaved"
                 style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
@@ -70,6 +72,7 @@
                 android:text="@string/ui_chip_saved_posts" />
 
             <com.google.android.material.chip.Chip
+                android:stateListAnimator="@animator/gs_press"
                 android:id="@+id/chipCommChallenge"
                 style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
@@ -97,7 +100,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <androidx.recyclerview.widget.RecyclerView
+            <com.greensteps.mobile.ui.RevealList
                 android:id="@+id/rvCommFeed"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -105,21 +108,21 @@
                 android:paddingTop="6dp" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-        <ProgressBar
+        <com.greensteps.mobile.ui.LoadingSurface android:contentDescription="Đang tải nội dung"
             android:id="@+id/pbComm"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <TextView
+        <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvCommEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:text="@string/ui_tv_comm_empty"
             android:textColor="@color/gs_text_muted"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

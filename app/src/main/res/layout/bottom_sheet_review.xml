@@ -6,6 +6,8 @@
     android:background="@color/gs_bg_primary"
     android:orientation="vertical"
     android:padding="20dp">
+    <View android:layout_width="40dp" android:layout_height="5dp" android:layout_gravity="center_horizontal"
+        android:background="@drawable/gs_handle" android:layout_marginBottom="14dp" android:importantForAccessibility="no"/>
 
     <TextView
         android:layout_width="wrap_content"

@@ -74,24 +74,26 @@ public class PromotionsActivity extends AppCompatActivity {
     }
 
     private void loadSavedPromotions() {
-        binding.pbPromo.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvPromoEmpty, binding.pbPromo);
         ApiClient.get(this).getSavedPromotions().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<CustomerModels.VouchersResponse> call,
                                    @NonNull Response<CustomerModels.VouchersResponse> response) {
                 binding.pbPromo.setVisibility(View.GONE);
-                items.clear();
-                if (response.isSuccessful() && response.body() != null && response.body().getList() != null) {
-                    items.addAll(response.body().getList());
+                if (!(response.isSuccessful() && response.body() != null && response.body().getList() != null)) {
+                    ListFeedback.retry(binding.tvPromoEmpty, binding.pbPromo, "ưu đãi", PromotionsActivity.this::loadSavedPromotions);
+                    return;
                 }
+                items.clear();
+                items.addAll(response.body().getList());
                 adapter.notifyDataSetChanged();
+                binding.tvPromoEmpty.setText("Chưa có ưu đãi trong danh sách.");
                 binding.tvPromoEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onFailure(@NonNull Call<CustomerModels.VouchersResponse> call, @NonNull Throwable t) {
-                binding.pbPromo.setVisibility(View.GONE);
-                binding.tvPromoEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvPromoEmpty, binding.pbPromo, "ưu đãi", PromotionsActivity.this::loadSavedPromotions);
             }
         });
     }

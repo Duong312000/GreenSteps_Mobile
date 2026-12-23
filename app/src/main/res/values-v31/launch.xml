@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.GreenSteps.Launch" parent="Theme.GreenSteps">
+        <item name="android:windowSplashScreenBackground">@color/gs_bg_canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/gs_launcher</item>
+    </style>
+</resources>

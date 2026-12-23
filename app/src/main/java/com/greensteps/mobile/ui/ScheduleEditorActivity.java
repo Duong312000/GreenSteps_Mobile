@@ -553,8 +553,17 @@ public class ScheduleEditorActivity extends AppCompatActivity {
                 return true;
             }
 
+            @Override public void onSelectedChanged(RecyclerView.ViewHolder holder, int state) {
+                super.onSelectedChanged(holder, state);
+                if (state == ItemTouchHelper.ACTION_STATE_DRAG && holder != null) {
+                    holder.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    if (Motion.enabled()) holder.itemView.animate().scaleX(.97f).scaleY(.97f).setDuration(120).start();
+                }
+            }
+
             @Override public void clearView(@NonNull RecyclerView list, @NonNull RecyclerView.ViewHolder holder) {
                 super.clearView(list, holder);
+                holder.itemView.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
                 if (changed && !isFinishing() && !isDestroyed()) {
                     changed = false;
                     list.post(() -> persistStopsToServer("Đã lưu thứ tự điểm dừng."));

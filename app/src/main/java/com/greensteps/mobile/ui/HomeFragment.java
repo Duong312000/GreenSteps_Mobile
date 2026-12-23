@@ -35,7 +35,22 @@ public class HomeFragment extends Fragment {
 
     private FragmentHomeBinding binding;
     private CatalogAdapter adapter;
-    private DestinationCarouselAdapter destinationAdapter;
+    private int budget;
+    private static final int PAGE_SIZE = 12;
+    private int limit = PAGE_SIZE;
+    private String currentFilter = "";
+    private String selectedPlace;
+    private String[] destinationNames = {};
+
+    String selectedDestination() {
+        if (binding == null) return null;
+        String query = ExploreFilters.normalize(binding.etSearch.getText().toString());
+        if (query.isEmpty()) return null;
+        if (query.equals(ExploreFilters.normalize(selectedPlace))) return selectedPlace;
+        for (String name : destinationNames)
+            if (ExploreFilters.normalize(name).equals(query)) return name;
+        return null;
+    }
     private static final java.util.concurrent.Executor CACHE_IO = java.util.concurrent.Executors.newSingleThreadExecutor();
     private int catalogGeneration;
     private GreenStepsDbHelper dbHelper;
@@ -56,15 +71,17 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         dbHelper = new GreenStepsDbHelper(requireContext().getApplicationContext());
 
-        adapter = new CatalogAdapter(item -> {
+        adapter = new CatalogAdapter((item, photo) -> {
             if (requireActivity() instanceof MainActivity) ((MainActivity) requireActivity()).remember(item);
-            Intent intent = new Intent(requireContext(), ServiceDetailActivity.class);
-            intent.putExtra("item", item);
-            startActivity(intent);
+            Motion.openDetail(requireActivity(), item, photo);
         });
 
         binding.rvCatalog.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2));
         binding.rvCatalog.setAdapter(adapter);
+        binding.loadMore.setOnClickListener(v -> {
+            limit += PAGE_SIZE;
+            applyCategoryAndSearch(binding.etSearch.getText().toString());
+        });
         String[] options = {"Mặc định", "Giá thấp trước", "Giá cao trước", "Đánh giá cao"};
         binding.sortCatalog.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Sắp xếp trải nghiệm")
@@ -78,7 +95,8 @@ public class HomeFragment extends Fragment {
 
         binding.swipeRefresh.setOnRefreshListener(this::loadData);
         binding.btnRetry.setOnClickListener(v -> loadData());
-        binding.btnGlobalSearch.setOnClickListener(v -> startActivity(new Intent(requireContext(), GlobalSearchActivity.class)));
+        binding.btnGlobalSearch.setOnClickListener(v -> binding.etSearch.setText(""));
+        binding.expandSearch.setOnClickListener(v -> openSearch(binding.etSearch.getText().toString().trim()));
         binding.btnNotifications.setOnClickListener(v -> startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 
         binding.chipTransport.setOnClickListener(v -> startActivity(new Intent(requireContext(), TransportActivity.class)));
@@ -89,12 +107,19 @@ public class HomeFragment extends Fragment {
         binding.btnHomeOpenAi.setOnClickListener(v -> ((MainActivity) requireActivity()).showPlanner());
 
         setupHighlights();
-        destinationAdapter = new DestinationCarouselAdapter(dest -> {
-            String q = dest != null && dest.name != null ? dest.name : "";
-            selectPlace(q);
-        });
-        binding.rvDestinations.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        binding.rvDestinations.setAdapter(destinationAdapter);
+        renderLocations();
+        binding.resetFilters.setOnClickListener(v -> clearFilters());
+        binding.planPlace.setOnClickListener(v -> ((MainActivity)requireActivity()).showPlanner());
+        String[] prices = {"Mọi mức giá", "Dưới 1 triệu", "1–3 triệu", "Trên 3 triệu"};
+        binding.budget.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Giá mỗi khách")
+                .setSingleChoiceItems(prices, budget, (d, index) -> {
+                    d.dismiss();
+                    if (binding == null) return;
+                    budget = index;
+                    binding.budget.setText(index == 0 ? getString(R.string.cover_budget) : prices[index] + " ▾");
+                    applyCategoryAndSearch(binding.etSearch.getText().toString());
+                }).show());
 
         loadGeographySummary();
 
@@ -115,7 +140,8 @@ public class HomeFragment extends Fragment {
         binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 String q = binding.etSearch.getText() == null ? "" : binding.etSearch.getText().toString().trim();
-                applyLocalFilter(q);
+                if (!q.isEmpty()) selectPlace(q);
+                else binding.allPlaces.performClick();
                 return true;
             }
             return false;
@@ -124,6 +150,10 @@ public class HomeFragment extends Fragment {
         binding.etSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                scheduleRotation();
+                boolean typed = s != null && s.length() > 0;
+                binding.btnGlobalSearch.setVisibility(typed ? View.VISIBLE : View.GONE);
+                binding.btnGlobalSearch.setContentDescription(getString(R.string.clear_query));
                 applyLocalFilter(s == null ? "" : s.toString().trim());
             }
             @Override public void afterTextChanged(android.text.Editable s) {}
@@ -135,7 +165,7 @@ public class HomeFragment extends Fragment {
     private final int[] covers = {R.drawable.gs_coast, R.drawable.gs_hoian, R.drawable.gs_dalat, R.drawable.gs_danang};
     private final String[] places = {"Phú Yên", "Hội An", "Đà Lạt", "Đà Nẵng"};
     private final Runnable rotateHighlight = () -> {
-        if (binding == null || !isResumed() || isHidden()) return;
+        if (binding == null || !isResumed() || isHidden() || binding.etSearch.length() > 0) return;
         int page = (binding.heroPhoto.getCurrentItem() + 1) % covers.length;
         binding.heroPhoto.setCurrentItem(page, page != 0);
     };
@@ -144,7 +174,7 @@ public class HomeFragment extends Fragment {
         binding.heroPhoto.removeCallbacks(rotateHighlight);
         android.view.accessibility.AccessibilityManager access =
                 requireContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
-        if (isResumed() && !isHidden() && !access.isTouchExplorationEnabled()
+        if (isResumed() && !isHidden() && binding.etSearch.length() == 0 && !access.isTouchExplorationEnabled()
                 && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled())) {
             binding.heroPhoto.postDelayed(rotateHighlight, 5000);
         }
@@ -153,29 +183,70 @@ public class HomeFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         adapter.refreshFavorites(requireContext());
+        showLoading(binding.viewLoading.getVisibility() == View.VISIBLE);
         scheduleRotation();
     }
 
     @Override public void onPause() {
         binding.heroPhoto.removeCallbacks(rotateHighlight);
+        stopPulse();
         super.onPause();
     }
 
+    private void openSearch(String query) {
+        startActivity(new Intent(requireContext(), GlobalSearchActivity.class).putExtra("query", query));
+    }
+
+    private void clearFilters() {
+        budget = 0;
+        sortMode = 0;
+        binding.sortCatalog.setText(R.string.ui_sort_catalog);
+        binding.budget.setText(R.string.cover_budget);
+        selectedPlace = null;
+        binding.etSearch.setText("");
+    }
+
     private void selectPlace(String name) {
+        binding.etSearch.clearFocus();
+        androidx.core.view.WindowCompat.getInsetsController(requireActivity().getWindow(), binding.getRoot())
+                .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+        if (java.util.Arrays.asList(destinationNames).contains(name)) selectedPlace = name;
         binding.etSearch.setText(name);
+        binding.heroPhoto.removeCallbacks(rotateHighlight);
         binding.homeScroll.post(() -> {
             if (binding == null) return;
             android.graphics.Rect target = new android.graphics.Rect();
-            binding.sortCatalog.getDrawingRect(target);
-            binding.homeScroll.offsetDescendantRectToMyCoords(binding.sortCatalog, target);
-            binding.homeScroll.smoothScrollTo(0, target.top);
+            binding.filterBar.getDrawingRect(target);
+            binding.homeScroll.offsetDescendantRectToMyCoords(binding.filterBar, target);
+            binding.homeScroll.smoothScrollTo(0, Math.max(0, target.top - binding.chipGroupFilter.getHeight()));
         });
     }
 
+    private void updateCover(int position) {
+        String[] captions = {"BÌNH MINH TRÊN BIỂN", "ĐÊM PHỐ CỔ", "GIỮA ĐỒI THÔNG", "TRÊN TẦNG MÂY"};
+        if (!places[position].contentEquals(binding.heroTitle.getText())) {
+            Motion.rise(binding.heroTitle);
+            Motion.rise(binding.heroSubtitle);
+        }
+        binding.heroTitle.setText(places[position]);
+        binding.heroSubtitle.setText(captions[position]);
+        binding.heroCaption.setText(getString(R.string.cover_position, position + 1, places.length));
+        binding.exploreCover.setContentDescription("Khám phá " + places[position]);
+    }
+
     private void setupHighlights() {
-        binding.heroTitle.setText(places[0]);
-        binding.heroCaption.setText("GREENSTEPS  ● ○ ○ ○");
+        updateCover(0);
+        binding.coverTrack.show(0, covers.length);
+        if (Motion.enabled()) binding.homeScroll.setOnScrollChangeListener(
+                (androidx.core.widget.NestedScrollView.OnScrollChangeListener) (view, x, y, oldX, oldY) ->
+                    binding.heroPhoto.setTranslationY(Math.min(y, binding.heroPhoto.getHeight()) * .22f));
+        binding.exploreCover.setOnClickListener(v -> selectPlace(places[binding.heroPhoto.getCurrentItem()]));
         binding.heroPhoto.setOffscreenPageLimit(1);
+        if (Motion.enabled()) binding.heroPhoto.setPageTransformer((page, offset) -> {
+            float scale = 1f + .09f * Math.min(1f, Math.abs(offset));
+            page.setScaleX(scale);
+            page.setScaleY(scale);
+        });
         binding.heroPhoto.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
             @NonNull @Override public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
                 android.widget.ImageView image = new android.widget.ImageView(parent.getContext());
@@ -195,10 +266,12 @@ public class HomeFragment extends Fragment {
             @Override public int getItemCount() { return covers.length; }
         });
         binding.heroPhoto.registerOnPageChangeCallback(new androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            @Override public void onPageScrolled(int position, float offset, int pixels) {
+                if (binding != null) binding.coverTrack.show(position + offset, covers.length);
+            }
             @Override public void onPageSelected(int position) {
                 if (binding == null) return;
-                binding.heroTitle.setText(places[position]);
-                binding.heroCaption.setText("GREENSTEPS  " + "○ ○ ○ ○".substring(0, position * 2) + "●" + "○ ○ ○ ○".substring(position * 2 + 1));
+                updateCover(position);
                 scheduleRotation();
             }
             @Override public void onPageScrollStateChanged(int state) {
@@ -252,9 +325,9 @@ public class HomeFragment extends Fragment {
             }
         }
         available.putAll(locations);
-        destinationAdapter.submitList(new ArrayList<>(available.values()));
-        binding.sectionDestinations.setVisibility(available.isEmpty() ? View.GONE : View.VISIBLE);
+        for (String place : places) available.putIfAbsent(place, null);
         final String[] names = available.keySet().toArray(new String[0]);
+        destinationNames = names;
         binding.allPlaces.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Chọn điểm đến")
                 .setItems(names, (dialog, index) -> {
@@ -276,6 +349,24 @@ public class HomeFragment extends Fragment {
     private int sortMode;
     private boolean loadedTours = true;
 
+    private android.animation.ObjectAnimator pulse;
+    private void stopPulse() {
+        if (pulse != null) pulse.cancel();
+        pulse = null;
+        if (binding != null) binding.viewLoading.setAlpha(1f);
+    }
+
+    private void showLoading(boolean visible) {
+        stopPulse();
+        binding.viewLoading.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible || !isResumed() || !Motion.enabled()) return;
+        pulse = android.animation.ObjectAnimator.ofFloat(binding.viewLoading,"alpha",1f,.48f);
+        pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        pulse.setDuration(720);
+        pulse.start();
+    }
+
     private void loadData() {
         if (binding == null) return;
         catalogGeneration++;
@@ -283,9 +374,10 @@ public class HomeFragment extends Fragment {
         if (loadedTours != showingTours) {
             loadedItems.clear();
             adapter.submitList(loadedItems);
+            binding.loadMore.setVisibility(View.GONE);
             loadedTours = showingTours;
         }
-        binding.viewLoading.setVisibility(loadedItems.isEmpty() ? View.VISIBLE : View.GONE);
+        showLoading(loadedItems.isEmpty());
         binding.viewEmpty.setVisibility(View.GONE);
 
         if (!NetworkMonitorReceiver.isConnected(requireContext())) {
@@ -303,11 +395,12 @@ public class HomeFragment extends Fragment {
             public void onResponse(@NonNull Call<List<CatalogItem>> call, @NonNull Response<List<CatalogItem>> response) {
                 if (binding == null || call != pendingCatalog || call.isCanceled()) return;
                 binding.swipeRefresh.setRefreshing(false);
-                binding.viewLoading.setVisibility(View.GONE);
+                showLoading(false);
 
                 if (response.isSuccessful() && response.body() != null) {
                     loadedItems.clear();
                     for (CatalogItem it : response.body()) {
+                        if (it == null || it.id == null) continue;
                         it.isTour = showingTours;
                         loadedItems.add(it);
                     }
@@ -332,7 +425,7 @@ public class HomeFragment extends Fragment {
             public void onFailure(@NonNull Call<List<CatalogItem>> call, @NonNull Throwable t) {
                 if (binding == null || call != pendingCatalog || call.isCanceled()) return;
                 binding.swipeRefresh.setRefreshing(false);
-                binding.viewLoading.setVisibility(View.GONE);
+                showLoading(false);
                 loadFromCache("Lỗi kết nối máy chủ. Chạm Thử lại.");
             }
         });
@@ -349,20 +442,22 @@ public class HomeFragment extends Fragment {
             try {
                 Type type = new TypeToken<List<CatalogItem>>() {}.getType();
                 List<CatalogItem> list = gson.fromJson(cache.getJson(key), type);
-                if (list != null) items.addAll(list);
+                if (list != null) for (CatalogItem row : list) if (row != null && row.id != null) items.add(row);
             } catch (android.database.sqlite.SQLiteException | com.google.gson.JsonParseException e) {
                 android.util.Log.w("Home", "Cannot read catalog cache", e);
             }
             main.post(() -> {
                 if (binding == null || generation != catalogGeneration) return;
                 binding.swipeRefresh.setRefreshing(false);
-                binding.viewLoading.setVisibility(View.GONE);
-                if (items.isEmpty()) {
+                showLoading(false);
+                if (items.isEmpty() && loadedItems.isEmpty()) {
+                    binding.btnRetry.setText(R.string.action_retry);
+                    binding.btnRetry.setOnClickListener(v -> loadData());
                     renderList(items, fallbackMsg);
                     return;
                 }
-                loadedItems.clear();
-                loadedItems.addAll(items);
+                if (loadedItems.isEmpty()) loadedItems.addAll(items);
+                com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), R.string.catalog_cached, com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(R.string.action_retry, v -> loadData()).show();
                 renderLocations();
                 applyCategoryAndSearch(binding.etSearch.getText().toString());
             });
@@ -374,16 +469,20 @@ public class HomeFragment extends Fragment {
     }
 
     private void applyCategoryAndSearch(String keyword) {
-        String k = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        String k = ExploreFilters.normalize(keyword);
+        String filter = showingTours + ":" + selectedServiceType + ":" + budget + ":" + sortMode + ":" + k;
+        if (!currentFilter.equals(filter)) limit = PAGE_SIZE;
+        currentFilter = filter;
         List<CatalogItem> filtered = new ArrayList<>();
         for (CatalogItem it : loadedItems) {
             if (!showingTours && selectedServiceType != null) {
                 String t = it.type == null ? "" : it.type.trim().toLowerCase(Locale.ROOT);
                 if (!t.equals(selectedServiceType)) continue;
             }
+            if (!ExploreFilters.withinBudget(it.getPriceValue(), budget)) continue;
             if (!k.isEmpty()) {
-                String title = it.getDisplayTitle().toLowerCase(Locale.ROOT);
-                String dest = it.destination == null ? "" : it.destination.toLowerCase(Locale.ROOT);
+                String title = ExploreFilters.normalize(it.getDisplayTitle());
+                String dest = ExploreFilters.normalize(it.destination);
                 if (!title.contains(k) && !dest.contains(k)) continue;
             }
             filtered.add(it);
@@ -396,11 +495,27 @@ public class HomeFragment extends Fragment {
         String emptyMsg = k.isEmpty()
                 ? "Không có dịch vụ phù hợp trong mục này."
                 : "Không tìm thấy kết quả cho \"" + keyword + "\".";
+        boolean filters = !k.isEmpty() || budget != 0 || sortMode != 0;
+        binding.resetFilters.setVisibility(filters ? View.VISIBLE : View.GONE);
+        String title = showingTours ? "Tour xanh" : selectedServiceType == null ? "Dịch vụ" : "Lưu trú";
+        if (!k.isEmpty()) title = keyword.trim();
+        binding.resultTitle.setText(getString(R.string.results_count, title, filtered.size()));
+        binding.expandSearch.setVisibility(!k.isEmpty() && !filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.planPlace.setVisibility(selectedDestination() != null ? View.VISIBLE : View.GONE);
+        if (budget != 0 && filtered.isEmpty()) emptyMsg = "Không có kết quả trong mức giá này.";
+        binding.btnRetry.setText(!k.isEmpty() ? R.string.expand_search : budget != 0 ? R.string.clear_filters : R.string.action_retry);
+        binding.btnRetry.setOnClickListener(v -> {
+            if (!k.isEmpty()) openSearch(keyword);
+            else if (budget != 0) clearFilters();
+            else loadData();
+        });
         renderList(filtered, emptyMsg);
     }
 
     private void renderList(List<CatalogItem> list, String emptyMsg) {
-        adapter.submitList(list);
+        adapter.submitList(list.subList(0, Math.min(limit, list.size())));
+        binding.loadMore.setVisibility(list.size() > limit ? View.VISIBLE : View.GONE);
+        if (list.size() > limit) binding.loadMore.setText(getString(R.string.catalog_more, Math.min(PAGE_SIZE, list.size() - limit), list.size() - limit));
         if (list.isEmpty()) {
             binding.tvEmptyMsg.setText(emptyMsg);
             binding.viewEmpty.setVisibility(View.VISIBLE);
@@ -413,6 +528,9 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         catalogGeneration++;
         if (pendingCatalog != null) pendingCatalog.cancel();
+        stopPulse();
+        binding.heroPhoto.removeCallbacks(rotateHighlight);
+        binding.homeScroll.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener) null);
         super.onDestroyView();
         binding = null;
     }

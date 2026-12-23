@@ -69,7 +69,7 @@ public class LocalFoodActivity extends AppCompatActivity {
                         .placeholder(R.color.gs_surface_subtle)
                         .error(R.color.gs_surface_subtle)
                         .centerCrop()
-                        .into(holder.b.ivFoodThumb);
+                        .transition(Motion.photoFade()).into(holder.b.ivFoodThumb);
 
                 holder.itemView.setOnClickListener(v -> {
                     Intent i = new Intent(LocalFoodActivity.this, FoodDetailActivity.class);
@@ -92,24 +92,26 @@ public class LocalFoodActivity extends AppCompatActivity {
     }
 
     private void loadFoodPlaces() {
-        binding.pbFood.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvFoodEmpty, binding.pbFood);
         ApiClient.get(this).getFoodPlaces().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<List<FullApiModels.FoodPlaceItem>> call,
                                    @NonNull Response<List<FullApiModels.FoodPlaceItem>> response) {
                 binding.pbFood.setVisibility(View.GONE);
-                items.clear();
-                if (response.isSuccessful() && response.body() != null) {
-                    items.addAll(response.body());
+                if (!(response.isSuccessful() && response.body() != null)) {
+                    ListFeedback.retry(binding.tvFoodEmpty, binding.pbFood, "danh sách quán ăn", LocalFoodActivity.this::loadFoodPlaces);
+                    return;
                 }
+                items.clear();
+                items.addAll(response.body());
                 adapter.notifyDataSetChanged();
+                binding.tvFoodEmpty.setText("Chưa có quán ăn trong danh sách.");
                 binding.tvFoodEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onFailure(@NonNull Call<List<FullApiModels.FoodPlaceItem>> call, @NonNull Throwable t) {
-                binding.pbFood.setVisibility(View.GONE);
-                binding.tvFoodEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvFoodEmpty, binding.pbFood, "danh sách quán ăn", LocalFoodActivity.this::loadFoodPlaces);
             }
         });
     }

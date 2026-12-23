@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/gs_white"/>
+    <foreground><inset android:inset="20%" android:drawable="@drawable/greensteps_logo_header"/></foreground>
+</adaptive-icon>

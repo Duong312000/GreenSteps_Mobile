@@ -19,6 +19,7 @@ import com.greensteps.mobile.R;
 import com.greensteps.mobile.data.local.SessionManager;
 import com.greensteps.mobile.data.model.BookingModels;
 import com.greensteps.mobile.data.model.CatalogItem;
+import com.greensteps.mobile.data.model.TourDetail;
 import com.greensteps.mobile.data.model.CustomerModels;
 import com.greensteps.mobile.data.network.ApiClient;
 import com.greensteps.mobile.databinding.ActivityServiceDetailBinding;
@@ -52,6 +53,12 @@ public class ServiceDetailActivity extends AppCompatActivity {
 
         binding = ActivityServiceDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        String photo = getIntent().getStringExtra("sharedPhoto");
+        if (photo != null && savedInstanceState == null) {
+            binding.ivHero.setTransitionName(photo);
+            postponeEnterTransition();
+            binding.ivHero.postDelayed(this::startPostponedEnterTransition, 220);
+        }
         com.greensteps.mobile.util.InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         sessionManager = new SessionManager(this);
@@ -61,8 +68,21 @@ public class ServiceDetailActivity extends AppCompatActivity {
             return;
         }
 
-        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnBack.setOnClickListener(v -> finishAfterTransition());
         binding.tvDetailTitle.setText(item.getDisplayTitle());
+        binding.miniTitle.setText(item.getDisplayTitle());
+        binding.miniHeader.setClickable(true);
+        binding.miniBack.setOnClickListener(v -> finishAfterTransition());
+        binding.miniTitle.setOnClickListener(v -> binding.detailScroll.smoothScrollTo(0,0));
+        binding.miniTitle.setContentDescription(getString(R.string.back_to_top,item.getDisplayTitle()));
+        binding.detailScroll.setOnScrollChangeListener((v,x,y,oldX,oldY) -> {
+            int height = binding.ivHero.getHeight();
+            if (height <= 0) return;
+            if (Motion.enabled()) binding.ivHero.setTranslationY(Math.min(height,y) * .25f);
+            boolean show = y >= height - dp(52);
+            binding.miniHeader.setVisibility(show ? android.view.View.VISIBLE : android.view.View.GONE);
+            binding.miniHeader.setAlpha(Motion.enabled() ? Math.max(0f, Math.min(1f,(y-height+dp(52))/(float)dp(48))) : 1f);
+        });
         binding.tvDetailMeta.setText(item.getMetaLine());
         if (!android.text.TextUtils.isEmpty(item.getGstcBadgeText())) {
             binding.tvDetailBadge.setText(item.getGstcBadgeText());
@@ -88,7 +108,22 @@ public class ServiceDetailActivity extends AppCompatActivity {
         int radiusPx = (int) (12 * getResources().getDisplayMetrics().density);
         Glide.with(this)
                 .load(item.getDisplayImage())
-                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(180))
+                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    private boolean ready() {
+                        binding.ivHero.post(ServiceDetailActivity.this::startPostponedEnterTransition);
+                        return false;
+                    }
+                    @Override public boolean onLoadFailed(com.bumptech.glide.load.engine.GlideException e, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
+                        return ready();
+                    }
+                    @Override public boolean onResourceReady(android.graphics.drawable.Drawable image, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            com.bumptech.glide.load.DataSource source, boolean first) {
+                        return ready();
+                    }
+                })
+                .transition(Motion.photoFade())
                 .transform(new CenterCrop(), new RoundedCorners(radiusPx))
                 .placeholder(R.drawable.bg_image_placeholder)
                 .error(R.drawable.bg_image_placeholder)
@@ -115,6 +150,120 @@ public class ServiceDetailActivity extends AppCompatActivity {
         });
     }
 
+    private int dp(int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
+    }
+
+    private void showTour(TourDetail tour) {
+        if (isDestroyed() || isFinishing()) return;
+        if (Boolean.FALSE.equals(tour.bookingEnabled)) {
+            binding.btnBookNow.setEnabled(false);
+            binding.btnBookNow.setText(R.string.tour_paused);
+        }
+        java.util.List<String> photos = tour.photos();
+        binding.photos.removeAllViews();
+        binding.gallery.setVisibility(photos.size() > 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (photos.size() > 1) {
+            for (int i = 0; i < photos.size(); i++) {
+                int index = i;
+                android.widget.ImageView thumb = new android.widget.ImageView(this);
+                android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams(dp(80),dp(60));
+                size.setMarginEnd(dp(8));
+                thumb.setLayoutParams(size);
+                thumb.setContentDescription(getString(R.string.photo_number, i + 1, photos.size()));
+                thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                thumb.setOnClickListener(v -> choosePhoto(photos, index));
+                binding.photos.addView(thumb);
+                Glide.with(thumb).load(photos.get(i)).transform(new CenterCrop(),new RoundedCorners(dp(10)))
+                        .error(R.drawable.bg_image_placeholder).into(thumb);
+            }
+            choosePhoto(photos,0);
+            android.view.GestureDetector gestures = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
+                    if (a == null || Math.abs(vx) < Math.abs(vy) || Math.abs(b.getX()-a.getX()) < dp(32)) return false;
+                    int current = (Integer)binding.ivHero.getTag(R.id.photos);
+                    int next = current + (vx < 0 ? 1 : -1);
+                    if (next >= 0 && next < photos.size()) choosePhoto(photos,next);
+                    return true;
+                }
+            });
+            binding.ivHero.setOnTouchListener((v,event) -> {
+                boolean swipe = gestures.onTouchEvent(event);
+                if (swipe) {
+                    android.view.MotionEvent cancel = android.view.MotionEvent.obtain(event);
+                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    v.onTouchEvent(cancel);
+                    cancel.recycle();
+                }
+                return swipe;
+            });
+        }
+        binding.timeline.removeAllViews();
+        var schedule = tour.schedule();
+        if (schedule.isEmpty()) return;
+        binding.timeline.setVisibility(android.view.View.VISIBLE);
+        line(getString(R.string.tour_schedule), 20, true);
+        if (!android.text.TextUtils.isEmpty(tour.editorialItineraryNotice)) line(tour.editorialItineraryNotice, 13, false);
+        for (var day : schedule.entrySet()) {
+            android.widget.TextView header = line("", 15, true);
+            header.setMinHeight(dp(48));
+            header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            header.setBackgroundResource(R.drawable.gs_mist);
+            header.setPaddingRelative(dp(12),0,dp(12),0);
+            android.widget.LinearLayout stops = new android.widget.LinearLayout(this);
+            stops.setOrientation(android.widget.LinearLayout.VERTICAL);
+            binding.timeline.addView(stops);
+            for (String title : day.getValue()) {
+                android.widget.TextView row = new android.widget.TextView(this);
+                row.setText(getString(R.string.tour_stop, title));
+                row.setTextColor(androidx.core.content.ContextCompat.getColor(this,R.color.gs_text_primary));
+                row.setTextSize(14);
+                row.setPaddingRelative(dp(12),dp(10),dp(8),dp(10));
+                stops.addView(row);
+            }
+            header.setOnClickListener(v -> {
+                boolean open = stops.getVisibility() != android.view.View.VISIBLE;
+                stops.setVisibility(open ? android.view.View.VISIBLE : android.view.View.GONE);
+                header.setText(getString(open ? R.string.day_open : R.string.day_closed, day.getKey(),day.getValue().size()));
+            });
+            stops.setVisibility(android.view.View.GONE);
+            header.setText(getString(R.string.day_closed,day.getKey(),day.getValue().size()));
+            if (day.getKey().equals(schedule.keySet().iterator().next())) {
+                stops.setVisibility(android.view.View.VISIBLE);
+                header.setText(getString(R.string.day_open,day.getKey(),day.getValue().size()));
+            }
+        }
+    }
+
+    private android.widget.TextView line(String title, int sp, boolean strong) {
+        android.widget.TextView label = new android.widget.TextView(this);
+        label.setText(title);
+        label.setTextSize(sp);
+        label.setTextColor(androidx.core.content.ContextCompat.getColor(this,strong ? R.color.gs_primary : R.color.gs_text_secondary));
+        if (strong) label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+        label.setPadding(0,dp(6),0,dp(10));
+        binding.timeline.addView(label);
+        return label;
+    }
+
+    private void choosePhoto(java.util.List<String> photos, int index) {
+        binding.photoIndex.setVisibility(android.view.View.VISIBLE);
+        binding.photoIndex.setText(getString(R.string.cover_position,index+1,photos.size()));
+        for (int i=0; i<photos.size(); i++) {
+            android.view.View thumbnail = binding.photos.getChildAt(i);
+            thumbnail.setSelected(i == index);
+            thumbnail.setAlpha(i == index ? 1f : .62f);
+        }
+        String url = photos.get(index);
+        if (index != 0 || !url.equals(item.getDisplayImage()) || binding.ivHero.getTag(R.id.photos) != null) {
+            Glide.with(this).load(url).centerCrop().transition(Motion.photoFade())
+                    .placeholder(R.drawable.bg_image_placeholder).error(R.drawable.bg_image_placeholder).into(binding.ivHero);
+        }
+        binding.ivHero.setTag(R.id.photos,index);
+        binding.gallery.smoothScrollTo(Math.max(0,binding.photos.getChildAt(index).getLeft() - dp(80)),0);
+        PhotoViewer.attach(binding.ivHero,url);
+    }
+
     private void showDetailRetry() {
         if (isDestroyed() || isFinishing()) return;
         com.google.android.material.snackbar.Snackbar.make(binding.getRoot(),"Chưa tải được mô tả đầy đủ.",
@@ -125,24 +274,27 @@ public class ServiceDetailActivity extends AppCompatActivity {
     private void loadFullDetailAndEcoScore() {
         String targetType = item.isTour ? "tour" : "service";
         if (item.isTour) {
-            ApiClient.get(this).getTourById(item.id).enqueue(new Callback<>() {
+            ApiClient.get(this).tourDetail(item.id).enqueue(new Callback<>() {
                 @Override
-                public void onResponse(@NonNull Call<CatalogItem> call, @NonNull Response<CatalogItem> response) {
+                public void onResponse(@NonNull Call<TourDetail> call, @NonNull Response<TourDetail> response) {
+                    if (isDestroyed() || isFinishing()) return;
                     if (response.isSuccessful() && response.body() != null) {
                         showDescription(response.body());
-                    }
+                        showTour(response.body());
+                    } else showDetailRetry();
                 }
 
                 @Override
-                public void onFailure(@NonNull Call<CatalogItem> call, @NonNull Throwable t) { showDetailRetry(); }
+                public void onFailure(@NonNull Call<TourDetail> call, @NonNull Throwable t) { showDetailRetry(); }
             });
         } else {
             ApiClient.get(this).getServiceById(item.id).enqueue(new Callback<>() {
                 @Override
                 public void onResponse(@NonNull Call<CatalogItem> call, @NonNull Response<CatalogItem> response) {
+                    if (isDestroyed() || isFinishing()) return;
                     if (response.isSuccessful() && response.body() != null) {
                         showDescription(response.body());
-                    }
+                    } else showDetailRetry();
                 }
 
                 @Override
@@ -247,11 +399,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
                 binding.btnFavorite.setEnabled(true);
                 if (response.isSuccessful() && response.body() != null && response.body().success) {
                     setFavorite(!isFavorite);
-                    binding.btnFavorite.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                    binding.btnFavorite.setScaleX(.78f);
-                    binding.btnFavorite.setScaleY(.78f);
-                    binding.btnFavorite.animate().scaleX(1).scaleY(1).setDuration(210)
-                            .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
+                    Motion.acknowledge(binding.btnFavorite);
                 } else {
                     Toast.makeText(ServiceDetailActivity.this, "Không cập nhật được mục yêu thích.", Toast.LENGTH_SHORT).show();
                 }
@@ -374,6 +522,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
                 }
             });
         });
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
         sheet.show();
     }
 
@@ -390,9 +539,10 @@ public class ServiceDetailActivity extends AppCompatActivity {
         binding.mapView.getController().setZoom(12.5);
         binding.mapView.getController().setCenter(point);
 
+        binding.mapTitle.setText(getString(R.string.area_hint,item.destination));
         Marker marker = new Marker(binding.mapView);
         marker.setPosition(point);
-        marker.setTitle(item.getDisplayTitle());
+        marker.setTitle(getString(R.string.area_hint,item.destination));
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         binding.mapView.getOverlays().add(marker);
     }

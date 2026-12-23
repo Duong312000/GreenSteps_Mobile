@@ -37,6 +37,9 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         binding.resetEmail.setOnClickListener(v -> {
             if (!binding.btnForgotSubmit.isEnabled()) return;
             step = Step.REQUEST_OTP;
+            binding.stepLabel.setText("1 / 3   Email");
+            binding.resetProgress.setProgress(1, Motion.enabled());
+            Motion.rise(binding.tvStepDesc);
             binding.tilForgotEmail.setVisibility(View.VISIBLE);
             binding.tilForgotOtp.setVisibility(View.GONE);
             binding.tvForgotError.setVisibility(View.GONE);
@@ -65,6 +68,9 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                             binding.btnForgotSubmit.setEnabled(true);
                             if (response.isSuccessful()) {
                                 step = Step.VERIFY_OTP;
+                                binding.stepLabel.setText("2 / 3   Mã xác thực");
+                                binding.resetProgress.setProgress(2, Motion.enabled());
+                                Motion.rise(binding.tvStepDesc);
                                 binding.resetEmail.setVisibility(View.VISIBLE);
                                 binding.tilForgotEmail.setVisibility(View.GONE);
                                 binding.tilForgotOtp.setVisibility(View.VISIBLE);
@@ -97,6 +103,9 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                             if (response.isSuccessful() && response.body() != null && response.body().resetToken != null) {
                                 resetToken = response.body().resetToken;
                                 step = Step.RESET_PASSWORD;
+                                binding.stepLabel.setText("3 / 3   Mật khẩu mới");
+                                binding.resetProgress.setProgress(3, Motion.enabled());
+                                Motion.rise(binding.tvStepDesc);
                                 binding.tilForgotOtp.setVisibility(View.GONE);
                                 binding.resetEmail.setVisibility(View.GONE);
                                 binding.tilNewPassword.setVisibility(View.VISIBLE);

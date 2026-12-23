@@ -14,9 +14,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -57,12 +58,12 @@
                 android:textColor="@color/gs_text_secondary"
                 android:textSize="14sp" />
 
-            <TextView
+            <TextView android:stateListAnimator="@animator/gs_press" android:drawableEnd="@drawable/ic_chevron_right" android:drawablePadding="10dp"
                 android:id="@+id/tvHelpCancellation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_surface_hairline"
+                android:background="@drawable/gs_mist"
                 android:lineSpacingMultiplier="1.35"
                 android:padding="14dp"
                 android:text="@string/help_policy"
@@ -70,12 +71,12 @@
                 android:textSize="14sp" />
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/standards" android:layout_marginTop="12dp" android:background="@drawable/bg_surface_hairline" android:padding="14dp" android:text="@string/rules" android:textColor="@color/gs_text_secondary"/>
-            <TextView
+            <TextView android:stateListAnimator="@animator/gs_press" android:drawableEnd="@drawable/ic_chevron_right" android:drawablePadding="10dp"
                 android:id="@+id/tvHelpContact"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_surface_hairline"
+                android:background="@drawable/gs_mist"
                 android:lineSpacingMultiplier="1.35"
                 android:padding="14dp"
                 android:text="Liên hệ hỗ trợ\nTổng đài GreenSteps: 1900 6868\nEmail: support@greensteps.vn"

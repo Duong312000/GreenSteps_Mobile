@@ -27,7 +27,7 @@ import java.util.List;
 public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
 
     public interface OnItemClickListener {
-        void onItemClick(CatalogItem item);
+        void onItemClick(CatalogItem item, android.widget.ImageView photo);
     }
 
     private final List<CatalogItem> items = new ArrayList<>();
@@ -49,13 +49,14 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
         int version = ++favoriteVersion;
         if (!new SessionManager(context).isLoggedIn()) {
             saved.clear();
+            notifyItemRangeChanged(0, items.size(), "sync");
             return;
         }
         FavoriteCatalog.load(context, list -> {
             if (version != favoriteVersion || list == null) return;
             saved.clear();
             for (var item : list) saved.add(item.type + ":" + item.targetId);
-            notifyDataSetChanged();
+            notifyItemRangeChanged(0, items.size(), "sync");
         });
     }
 
@@ -66,6 +67,7 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
         }
         String key = key(item);
         if (!pending.add(key)) return;
+        refreshHeart(key, "pending");
         String type = item.isTour ? "tour" : "service";
         boolean remove = saved.contains(key);
         var api = ApiClient.get(context);
@@ -82,8 +84,7 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
                     favoriteVersion++;
                     if (remove) saved.remove(key); else saved.add(key);
                 } else android.widget.Toast.makeText(context,"Chưa cập nhật được yêu thích.",android.widget.Toast.LENGTH_SHORT).show();
-                int index = items.indexOf(item);
-                if (index >= 0) notifyItemChanged(index);
+                refreshHeart(key, ok ? "success" : "sync");
             }
         });
     }
@@ -106,11 +107,37 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
         CatalogItem item = items.get(position);
+        holder.binding.ivThumb.setTransitionName("catalog:" + key(item));
+        bindHeart(holder, item);
+        bindContent(holder, item);
+    }
+
+    private void refreshHeart(String key, String state) {
+        for (int i = 0; i < items.size(); i++)
+            if (key.equals(key(items.get(i)))) notifyItemChanged(i, state);
+    }
+
+    @Override public void onBindViewHolder(@NonNull VH holder, int position, @NonNull List<Object> changes) {
+        if (changes.isEmpty()) {
+            onBindViewHolder(holder, position);
+            return;
+        }
+        bindHeart(holder, items.get(position));
+        if (changes.contains("success")) Motion.acknowledge(holder.binding.heart);
+    }
+
+    private void bindHeart(VH holder, CatalogItem item) {
+        boolean busy = pending.contains(key(item));
+        holder.binding.heart.setEnabled(!busy);
+        holder.binding.heart.setAlpha(busy ? .55f : 1f);
         boolean active = saved.contains(key(item));
         holder.binding.heart.setVisibility(item.id == null ? android.view.View.GONE : android.view.View.VISIBLE);
         holder.binding.heart.setImageResource(active ? R.drawable.ic_favorite_filled : R.drawable.ic_favorite_border);
         holder.binding.heart.setContentDescription((active ? "Bỏ lưu " : "Lưu ") + item.getDisplayTitle());
         holder.binding.heart.setOnClickListener(v -> toggle(v.getContext(), item));
+    }
+
+    private void bindContent(VH holder, CatalogItem item) {
         holder.binding.tvTitle.setText(item.getDisplayTitle());
         holder.binding.tvMeta.setText(item.getMetaLine());
         String badge = item.getGstcBadgeText();
@@ -128,13 +155,13 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
         Glide.with(holder.itemView.getContext())
                 .load(item.getDisplayImage())
                 .centerCrop()
-                .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(200))
+                .transition(Motion.photoFade())
                 .placeholder(R.color.gs_surface_subtle)
-                .error(R.drawable.ic_brand_leaf)
+                .error(R.drawable.bg_image_placeholder)
                 .into(holder.binding.ivThumb);
 
         holder.itemView.setOnClickListener(v -> {
-            if (listener != null) listener.onItemClick(item);
+            if (listener != null) listener.onItemClick(item, holder.binding.ivThumb);
         });
     }
 

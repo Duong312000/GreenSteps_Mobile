@@ -1,4 +1,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:background="@color/gs_bg_primary">
+    <View android:layout_width="40dp" android:layout_height="5dp" android:layout_gravity="center_horizontal"
+        android:background="@drawable/gs_handle" android:layout_marginBottom="14dp" android:importantForAccessibility="no"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/ui_binh_luan" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/gs_text_primary"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/detail" android:minHeight="48dp" android:gravity="center" android:textColor="@color/gs_primary" android:text="@string/ui_btn_post_detail"/>

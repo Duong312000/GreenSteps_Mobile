@@ -1,15 +1,15 @@
 <resources>
     <bool name="gs_light_bars">false</bool>
-    <color name="gs_bg_primary">#182923</color>
-    <color name="gs_bg_canvas">#101B18</color>
-    <color name="gs_surface_subtle">#233830</color>
+    <color name="gs_bg_primary">#0F131C</color>
+    <color name="gs_bg_canvas">#0A0D14</color>
+    <color name="gs_surface_subtle">#1B202E</color>
     <color name="gs_border_hairline">#40554C</color>
-    <color name="gs_text_primary">#EDF7F2</color>
-    <color name="gs_text_secondary">#CBDED6</color>
+    <color name="gs_text_primary">#ECFDF5</color>
+    <color name="gs_text_secondary">#A7F3D0</color>
     <color name="gs_text_muted">#A8BEB5</color>
-    <color name="gs_primary">#83E5BD</color>
-    <color name="gs_primary_dark">#AAEED4</color>
-    <color name="gs_mint_surface">#203F35</color>
+    <color name="gs_primary">#34D399</color>
+    <color name="gs_primary_dark">#6EE7B7</color>
+    <color name="gs_mint_surface">#064E3B</color>
     <color name="gs_selected">#295746</color>
     <color name="gs_on_primary">#083628</color>
     <color name="gs_status_pending_text">#FFDF8E</color>

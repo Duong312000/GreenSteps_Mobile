@@ -97,6 +97,9 @@ public interface GreenStepsApi {
     Call<List<CatalogItem>> getTours();
 
     @GET("tours/{id}")
+    Call<com.greensteps.mobile.data.model.TourDetail> tourDetail(@Path("id") String id);
+
+    @GET("tours/{id}")
     Call<CatalogItem> getTourById(@Path("id") String id);
 
     @GET("tours/search")

@@ -41,8 +41,8 @@ public class BookingDetailActivity extends AppCompatActivity {
         if (busy || current == null) return;
         new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title)
                 .setMessage("Đơn " + bookingId + "\n" + current.getDisplayTitle() + "\n\n" + message)
-                .setNegativeButton("Quay lại", null)
-                .setPositiveButton("Xác nhận", (d,w) -> {
+                .setNegativeButton("Giữ đơn", null)
+                .setPositiveButton("Hủy đơn", (d,w) -> {
                     if (busy) return;
                     busy = true;
                     refreshActions();

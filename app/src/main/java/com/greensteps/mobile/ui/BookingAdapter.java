@@ -47,9 +47,10 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         BookingModels.BookingItem b = items.get(position);
         BookingStateMachine.State state = BookingStateMachine.fromBackend(b.status, b.paymentStatus, null);
 
+        holder.binding.ticketId.setText(holder.itemView.getResources().getString(com.greensteps.mobile.R.string.ticket_id,b.id == null ? "—" : b.id));
         holder.binding.tvBookingStatus.setText(b.displayStatus());
         holder.binding.tvBookingDate.setText(FormatUtils.safeText(b.bookingDate, ""));
-        holder.binding.tvBookingTitle.setText(b.getDisplayTitle() + " · " + b.id);
+        holder.binding.tvBookingTitle.setText(b.getDisplayTitle());
         holder.binding.tvBookingAmount.setText(b.value == null ? "Chưa có giá" : FormatUtils.money(b.value));
 
         if (b.editable() && state == BookingStateMachine.State.PENDING && "sepay".equalsIgnoreCase(b.paymentMethod)) {

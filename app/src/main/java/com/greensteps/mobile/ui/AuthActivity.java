@@ -77,6 +77,8 @@ public class AuthActivity extends AppCompatActivity {
 
     private void switchMode(Mode mode) {
         currentMode = mode;
+        Motion.rise(binding.tvAuthTitle);
+        Motion.rise(binding.tvAuthSubtitle);
         binding.tvAuthError.setVisibility(View.GONE);
         if (mode == Mode.LOGIN) {
             binding.tvAuthTitle.setText("Đăng nhập");

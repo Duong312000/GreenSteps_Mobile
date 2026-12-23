@@ -15,9 +15,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -74,7 +75,7 @@
                             android:layout_width="28dp"
                             android:layout_height="28dp"
                             android:contentDescription="@string/ui_green_steps"
-                            android:src="@drawable/ic_brand_leaf" />
+                            android:src="@drawable/greensteps_logo_header" />
 
                         <TextView
                             android:layout_width="0dp"

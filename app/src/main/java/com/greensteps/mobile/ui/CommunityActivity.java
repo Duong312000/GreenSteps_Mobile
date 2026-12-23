@@ -57,11 +57,25 @@ public class CommunityActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sessionManager = new SessionManager(this);
+        if (getIntent().getBooleanExtra("compose", false)) {
+            if (!sessionManager.isLoggedIn()) { finish(); return; }
+            openCreatePostDialog();
+            if (savedInstanceState != null && activePostSheet != null) {
+                uploadedImageUrl = savedInstanceState.getString("photo", "");
+                if (!uploadedImageUrl.isEmpty()) {
+                    showPreview(activePostSheet, uploadedImageUrl);
+                    activePostSheet.tvMediaStatus.setText("Đã đính kèm ảnh.");
+                } else if (savedInstanceState.getBoolean("uploading")) {
+                    activePostSheet.tvMediaStatus.setText("Ảnh chưa tải xong. Chọn lại ảnh để tiếp tục.");
+                }
+            }
+            return;
+        }
         binding = ActivityCommunityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
-        sessionManager = new SessionManager(this);
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnNewPost.setOnClickListener(v -> openCreatePostDialog());
 
@@ -95,7 +109,7 @@ public class CommunityActivity extends AppCompatActivity {
                     holder.b.tvPostDestPill.setText("Đã lưu");
                     holder.b.tvPostMeta.setText("");
                     Glide.with(holder.itemView).clear(holder.b.ivPostAvatar);
-                    holder.b.ivPostAvatar.setImageResource(R.drawable.ic_brand_leaf);
+                    holder.b.ivPostAvatar.setImageResource(R.drawable.greensteps_logo_header);
                     holder.b.tvPostAuthor.setText("Bài viết đã lưu");
                     holder.b.tvPostContent.setText(post.text == null ? "Đang tải bài viết…" : post.text);
                     holder.itemView.setOnClickListener(v -> {
@@ -176,7 +190,6 @@ public class CommunityActivity extends AppCompatActivity {
             }
         });
 
-        if (savedInstanceState == null && getIntent().getBooleanExtra("compose", false)) openCreatePostDialog();
         loadTrendingHashtags();
         loadPosts(false);
     }
@@ -292,10 +305,37 @@ public class CommunityActivity extends AppCompatActivity {
         });
     }
 
+    @Override protected void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("photo", uploadedImageUrl);
+        state.putBoolean("uploading", activePostSheet != null && activePostSheet.previewPanel.isShown() && !activePostSheet.btnPickMedia.isEnabled() && uploadedImageUrl.isEmpty());
+    }
+
+    @Override protected void onDestroy() {
+        activePostSheet = null;
+        super.onDestroy();
+    }
+
+    private void enableEditor(BottomSheetPostBinding form) {
+        form.btnSubmitPost.setEnabled(true);
+        form.btnPickMedia.setEnabled(true);
+        form.removePhoto.setEnabled(true);
+        form.etPostTitle.setEnabled(true);
+        form.etPostContent.setEnabled(true);
+    }
+
+    private void showPreview(BottomSheetPostBinding form, Object source) {
+        Glide.with(this).load(source).centerCrop().into(form.preview);
+        form.previewPanel.setVisibility(View.VISIBLE);
+        Motion.rise(form.previewPanel);
+    }
+
     private void handlePickedImage(Uri uri) {
         BottomSheetPostBinding form = activePostSheet;
         if (uri == null || form == null) return;
         uploadedImageUrl = "";
+        showPreview(form, uri);
+        form.removePhoto.setVisibility(View.GONE);
         form.btnPickMedia.setEnabled(false);
         form.btnSubmitPost.setEnabled(false);
         form.tvMediaStatus.setText("Đang tải ảnh lên…");
@@ -341,8 +381,11 @@ public class CommunityActivity extends AppCompatActivity {
     private void finishUpload(BottomSheetPostBinding form, String url, String error) {
         if (activePostSheet != form || isDestroyed()) return;
         uploadedImageUrl = url == null ? "" : url;
+        form.removePhoto.setVisibility(View.VISIBLE);
+        if (uploadedImageUrl.isEmpty()) form.previewPanel.setVisibility(View.GONE);
         form.btnPickMedia.setEnabled(true);
         form.btnSubmitPost.setEnabled(true);
+        form.removePhoto.setEnabled(true);
         form.tvMediaStatus.setText(uploadedImageUrl.isEmpty() ? error : "Đã đính kèm ảnh.");
     }
 
@@ -354,8 +397,42 @@ public class CommunityActivity extends AppCompatActivity {
         uploadedImageUrl = "";
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         activePostSheet = BottomSheetPostBinding.inflate(getLayoutInflater());
-        sheet.setContentView(activePostSheet.getRoot());
+
         BottomSheetPostBinding form = activePostSheet;
+        boolean compose = getIntent().getBooleanExtra("compose", false);
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(this);
+        scroll.addView(form.getRoot());
+        if (compose) {
+            scroll.setFillViewport(true);
+            setContentView(scroll);
+            InsetsHelper.applyTopAndBottomInsets(scroll);
+            form.closeComposer.setVisibility(View.VISIBLE);
+            form.closeComposer.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+            getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                    if (!form.etPostContent.isEnabled()) {
+                        new androidx.appcompat.app.AlertDialog.Builder(CommunityActivity.this)
+                                .setTitle("Bài đang được gửi")
+                                .setMessage("Nếu rời đi, hãy xem bảng tin trước khi đăng lại để tránh trùng bài.")
+                                .setNegativeButton("Chờ thêm", null)
+                                .setPositiveButton("Rời đi", (dialog, which) -> finish()).show();
+                        return;
+                    }
+                    if (form.etPostTitle.length() == 0 && form.etPostContent.length() == 0
+                            && form.previewPanel.getVisibility() != View.VISIBLE) { finish(); return; }
+                    new androidx.appcompat.app.AlertDialog.Builder(CommunityActivity.this)
+                            .setTitle("Bỏ bài đang viết?")
+                            .setNegativeButton("Viết tiếp", null)
+                            .setPositiveButton("Bỏ bài", (dialog, which) -> finish()).show();
+                }
+            });
+        } else sheet.setContentView(scroll);
+        form.removePhoto.setOnClickListener(v -> {
+            uploadedImageUrl = "";
+            Glide.with(this).clear(form.preview);
+            form.previewPanel.setVisibility(View.GONE);
+            form.tvMediaStatus.setText("Đã gỡ ảnh.");
+        });
         String challengeId = getIntent().getStringExtra("challengeId");
         String tag = getIntent().getStringExtra("hashtag");
         if (challengeId != null && tag != null) {
@@ -382,7 +459,12 @@ public class CommunityActivity extends AppCompatActivity {
                 }
             }
             if (c.length() + t.length() + 1 > 5000) { activePostSheet.etPostContent.setError("Tối đa 5.000 ký tự."); return; }
-            activePostSheet.btnSubmitPost.setEnabled(false);
+            form.btnSubmitPost.setEnabled(false);
+            form.etPostContent.setEnabled(false);
+            form.etPostTitle.setEnabled(false);
+            form.btnPickMedia.setEnabled(false);
+            form.removePhoto.setEnabled(false);
+            form.tvMediaStatus.setText("Đang đăng bài…");
 
             CustomerModels.CreatePostRequest request = new CustomerModels.CreatePostRequest(t, c, uploadedImageUrl);
             request.challengeId = challengeId;
@@ -393,22 +475,22 @@ public class CommunityActivity extends AppCompatActivity {
                             if (activePostSheet != form) return;
                             if (response.isSuccessful() && response.body() != null && response.body().success) {
                                 setResult(RESULT_OK);
-                                sheet.dismiss();
+                                if (compose) finish(); else sheet.dismiss();
                                 if (!getIntent().getBooleanExtra("compose", false)) loadPosts(false);
                                 Toast.makeText(CommunityActivity.this, "Đã đăng bài.", Toast.LENGTH_SHORT).show();
                             } else {
-                                form.btnSubmitPost.setEnabled(true);
+                                enableEditor(form);
                                 form.tvMediaStatus.setText(response.code() == 409 ? "Bạn đã tham gia tuần này." : "Chưa đăng được bài. Kiểm tra nội dung và thử lại.");
                             }
                         }
 
                         @Override
                         public void onFailure(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Throwable t1) {
-                            if (activePostSheet == form) { form.btnSubmitPost.setEnabled(true); form.tvMediaStatus.setText("Chưa gửi được. Kiểm tra kết nối."); }
+                            if (activePostSheet == form) { enableEditor(form); form.tvMediaStatus.setText("Chưa gửi được. Kiểm tra kết nối."); }
                         }
                     });
         });
-        sheet.show();
+        if (!compose) sheet.show();
     }
 
     static class VH extends RecyclerView.ViewHolder {

@@ -14,9 +14,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -24,10 +25,10 @@
         <EditText
             android:id="@+id/etGlobalSearch"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_surface_hairline"
+            android:background="@drawable/gs_field"
             android:hint="@string/ui_et_global_search_hint"
             android:imeOptions="actionSearch"
             android:inputType="text"
@@ -46,27 +47,27 @@
         <Button android:id="@+id/filterType" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/all_types"/>
         <Button android:id="@+id/filterPrice" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginStart="10dp" android:text="@string/all_prices"/>
     </LinearLayout>
-    <TextView android:id="@+id/searchWarning" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:visibility="gone" android:textColor="@color/gs_primary"/>
+    <TextView android:id="@+id/searchWarning" android:background="@drawable/gs_mist" android:gravity="center" android:minHeight="48dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:visibility="gone" android:textColor="@color/gs_primary"/>
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.greensteps.mobile.ui.RevealList
             android:id="@+id/rvSearchResults"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="16dp" />
 
-        <ProgressBar
+        <com.greensteps.mobile.ui.LoadingSurface android:contentDescription="Đang tải nội dung"
             android:id="@+id/pbSearch"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <TextView
+        <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvSearchEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -74,6 +75,6 @@
             android:padding="24dp"
             android:text="@string/ui_tv_search_empty"
             android:textColor="@color/gs_text_muted"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
     </FrameLayout>
 </LinearLayout>

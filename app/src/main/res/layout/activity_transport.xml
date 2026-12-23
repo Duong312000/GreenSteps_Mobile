@@ -15,9 +15,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -43,6 +44,7 @@
         app:singleSelection="true">
 
         <com.google.android.material.chip.Chip
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/chipTrips"
             style="@style/Widget.Material3.Chip.Filter" app:chipBackgroundColor="@color/gs_filter" app:chipStrokeWidth="0dp"
             android:layout_width="wrap_content"
@@ -51,6 +53,7 @@
             android:text="@string/ui_chip_trips" />
 
         <com.google.android.material.chip.Chip
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/chipRentals"
             style="@style/Widget.Material3.Chip.Filter" app:chipBackgroundColor="@color/gs_filter" app:chipStrokeWidth="0dp"
             android:layout_width="wrap_content"
@@ -58,6 +61,7 @@
             android:text="@string/ui_chip_rentals" />
 
         <com.google.android.material.chip.Chip
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/chipMyTransportBookings"
             style="@style/Widget.Material3.Chip.Filter" app:chipBackgroundColor="@color/gs_filter" app:chipStrokeWidth="0dp"
             android:layout_width="wrap_content"
@@ -75,28 +79,28 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.greensteps.mobile.ui.RevealList
             android:id="@+id/rvTransport"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="16dp" />
 
-        <ProgressBar
+        <com.greensteps.mobile.ui.LoadingSurface android:contentDescription="Đang tải nội dung"
             android:id="@+id/pbTransport"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <TextView
+        <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvTransportEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
             android:padding="24dp"
             android:textColor="@color/gs_text_muted"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

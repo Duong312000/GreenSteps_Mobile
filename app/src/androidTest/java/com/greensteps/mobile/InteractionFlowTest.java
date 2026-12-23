@@ -45,7 +45,9 @@ public class InteractionFlowTest {
             Request r = chain.request();
             String path = r.url().encodedPath();
             String json = "{\"success\":true}";
-            if (r.method().equals("POST")) {
+            if (path.equals("/bookings/quote")) {
+                json = "{\"success\":true,\"total\":120000,\"amountDueNow\":40000}";
+            } else if (r.method().equals("POST")) {
                 okio.Buffer data = new okio.Buffer();
                 if (r.body() != null) r.body().writeTo(data);
                 payload.set(data.readUtf8());
@@ -82,6 +84,13 @@ public class InteractionFlowTest {
         Intent i = new Intent(device.getTargetContext(), type).putExtra("bookingId","B1")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (type == MainActivity.class) i.putExtra("tab",R.id.nav_itinerary);
+        if (type == com.greensteps.mobile.ui.BookingCheckoutActivity.class) {
+            var item = new com.greensteps.mobile.data.model.CatalogItem();
+            item.id = "T1";
+            item.title = "Test tour";
+            item.isTour = true;
+            i.putExtra("item", item);
+        }
         Instrumentation.ActivityMonitor monitor = device.addMonitor(type.getName(),null,false);
         try {
             device.getTargetContext().startActivity(i);
@@ -156,6 +165,54 @@ public class InteractionFlowTest {
         assertTrue(payload.get().contains("demo@example.org"));
         assertTrue(payload.get().contains("\"amount\":10000"));
         await(() -> view(R.id.btnSheetConfirm) == null);
+    }
+
+    @Test public void reviewBeforeBookingAndVerifyLostResponse() {
+        open(com.greensteps.mobile.ui.BookingCheckoutActivity.class);
+        click(R.id.rbWallet);
+        await(() -> ((TextView)view(R.id.btnConfirmCheckout)).getText().toString().equals(activity.getString(R.string.review_booking)));
+        click(R.id.btnConfirmCheckout);
+        click(android.R.id.button2);
+        assertEquals(0, writes.get());
+        failWrite = true;
+        click(R.id.btnConfirmCheckout);
+        click(android.R.id.button1);
+        await(() -> ((TextView)view(R.id.btnConfirmCheckout)).getText().toString().equals(activity.getString(R.string.checkout_verify)));
+        assertEquals(1, writes.get());
+        device.runOnMainSync(() -> assertFalse(view(R.id.btnGuestPlus).isEnabled()));
+    }
+
+    @Test public void draftUsesHomeDestinationAndDuration() {
+        open(MainActivity.class);
+        click(R.id.nav_explore);
+        device.runOnMainSync(() -> ((TextView)view(R.id.etSearch)).setText("hoi an"));
+        click(R.id.planPlace);
+        click(R.id.moreDays);
+        click(R.id.askTrip);
+        device.runOnMainSync(() -> {
+            String text = ((TextView)view(R.id.etChatInput)).getText().toString();
+            assertTrue(text.contains("Hội An"));
+            assertTrue(text.contains("3 ngày"));
+        });
+        assertEquals(0, writes.get());
+    }
+
+    @Test public void chatRetryKeepsDraft() {
+        open(MainActivity.class);
+        failWrite = true;
+        click(R.id.askTrip);
+        click(R.id.btnSendChat);
+        await(() -> view(R.id.retryMessage) != null);
+        String first = payload.get();
+        device.runOnMainSync(() -> ((TextView)view(R.id.etChatInput)).setText("Draft"));
+        failWrite = false;
+        click(R.id.retryMessage);
+        await(() -> writes.get() == 2 && view(R.id.btnSendChat).isEnabled());
+        assertEquals(first, payload.get());
+        device.runOnMainSync(() -> {
+            assertEquals("Draft", ((TextView)view(R.id.etChatInput)).getText().toString());
+            assertEquals(2, ((androidx.recyclerview.widget.RecyclerView)view(R.id.rvChat)).getAdapter().getItemCount());
+        });
     }
 
     @Test public void inlineChatAndComments() {

@@ -38,4 +38,12 @@
             android:textColor="@color/gs_text_primary"
             android:textSize="14sp" />
     </LinearLayout>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/retryMessage"
+        style="@style/Widget.GreenSteps.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/chat_retry_action"
+        android:visibility="gone" />
 </LinearLayout>

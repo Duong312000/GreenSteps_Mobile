@@ -81,7 +81,7 @@ public class TransportActivity extends AppCompatActivity {
                             .placeholder(R.color.gs_surface_subtle)
                             .error(R.color.gs_surface_subtle)
                             .centerCrop()
-                            .into(holder.b.ivTransportThumb);
+                            .transition(Motion.photoFade()).into(holder.b.ivTransportThumb);
                     holder.itemView.setOnClickListener(v -> {
                         Intent i = new Intent(TransportActivity.this, TransportDetailActivity.class);
                         i.putExtra("image", img);
@@ -129,7 +129,7 @@ public class TransportActivity extends AppCompatActivity {
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
-        binding.pbTransport.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvTransportEmpty, binding.pbTransport);
         binding.tvTransportEmpty.setVisibility(View.GONE);
         ApiClient.get(this).getTransportTrips().enqueue(new Callback<>() {
             @Override
@@ -138,7 +138,11 @@ public class TransportActivity extends AppCompatActivity {
                 if (version != requestVersion) return;
                 binding.pbTransport.setVisibility(View.GONE);
                 transportItems.clear();
-                if (response.isSuccessful() && response.body() != null) {
+                if (!(response.isSuccessful() && response.body() != null)) {
+                    ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "chuyến xe", TransportActivity.this::loadTrips);
+                    return;
+                }
+                {
                     List<FullApiModels.TransportItem> list = response.body().trips != null
                             ? response.body().trips : response.body().data;
                     if (list != null) transportItems.addAll(list);
@@ -151,9 +155,7 @@ public class TransportActivity extends AppCompatActivity {
             @Override
             public void onFailure(@NonNull Call<FullApiModels.TransportListResponse> call, @NonNull Throwable t) {
                 if (version != requestVersion) return;
-                binding.pbTransport.setVisibility(View.GONE);
-                binding.tvTransportEmpty.setText("Không tải được danh sách chuyến xe.");
-                binding.tvTransportEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "chuyến xe", TransportActivity.this::loadTrips);
             }
         });
     }
@@ -163,7 +165,7 @@ public class TransportActivity extends AppCompatActivity {
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
-        binding.pbTransport.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvTransportEmpty, binding.pbTransport);
         binding.tvTransportEmpty.setVisibility(View.GONE);
         ApiClient.get(this).getTransportRentals().enqueue(new Callback<>() {
             @Override
@@ -172,7 +174,11 @@ public class TransportActivity extends AppCompatActivity {
                 if (version != requestVersion) return;
                 binding.pbTransport.setVisibility(View.GONE);
                 transportItems.clear();
-                if (response.isSuccessful() && response.body() != null) {
+                if (!(response.isSuccessful() && response.body() != null)) {
+                    ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "xe cho thuê", TransportActivity.this::loadRentals);
+                    return;
+                }
+                {
                     List<FullApiModels.TransportItem> list = response.body().rentals != null
                             ? response.body().rentals : response.body().data;
                     if (list != null) transportItems.addAll(list);
@@ -185,8 +191,7 @@ public class TransportActivity extends AppCompatActivity {
             @Override
             public void onFailure(@NonNull Call<FullApiModels.TransportListResponse> call, @NonNull Throwable t) {
                 if (version != requestVersion) return;
-                binding.pbTransport.setVisibility(View.GONE);
-                binding.tvTransportEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "xe cho thuê", TransportActivity.this::loadRentals);
             }
         });
     }
@@ -196,7 +201,7 @@ public class TransportActivity extends AppCompatActivity {
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
-        binding.pbTransport.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvTransportEmpty, binding.pbTransport);
         binding.tvTransportEmpty.setVisibility(View.GONE);
         ApiClient.get(this).getMyTransportBookings().enqueue(new Callback<>() {
             @Override
@@ -205,7 +210,11 @@ public class TransportActivity extends AppCompatActivity {
                 if (version != requestVersion) return;
                 binding.pbTransport.setVisibility(View.GONE);
                 bookingItems.clear();
-                if (response.isSuccessful() && response.body() != null) {
+                if (!(response.isSuccessful() && response.body() != null)) {
+                    ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "vé xe của bạn", TransportActivity.this::loadMyBookings);
+                    return;
+                }
+                {
                     List<FullApiModels.TransportBookingItem> list = response.body().bookings != null
                             ? response.body().bookings : response.body().data;
                     if (list != null) bookingItems.addAll(list);
@@ -218,8 +227,7 @@ public class TransportActivity extends AppCompatActivity {
             @Override
             public void onFailure(@NonNull Call<FullApiModels.TransportBookingsResponse> call, @NonNull Throwable t) {
                 if (version != requestVersion) return;
-                binding.pbTransport.setVisibility(View.GONE);
-                binding.tvTransportEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvTransportEmpty, binding.pbTransport, "vé xe của bạn", TransportActivity.this::loadMyBookings);
             }
         });
     }

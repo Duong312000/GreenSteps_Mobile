@@ -60,14 +60,19 @@ public class CatalogItem implements Serializable {
         if (cost == null || cost.isJsonNull()) return 0;
         try {
             if (cost.isJsonPrimitive()) {
-                if (cost.getAsJsonPrimitive().isNumber()) return cost.getAsDouble();
+                if (cost.getAsJsonPrimitive().isNumber()) return validPrice(cost.getAsDouble());
+                if (cost.getAsString().contains("-")) return 0;
                 String s = cost.getAsString().trim().replaceAll("[^0-9.,]", "");
                 if (s.matches("[0-9]{1,3}([.,][0-9]{3})+")) s = s.replaceAll("[.,]", "");
                 else s = s.replace(',', '.');
-                return s.isEmpty() ? 0 : Double.parseDouble(s);
+                return s.isEmpty() ? 0 : validPrice(Double.parseDouble(s));
             }
         } catch (Exception ignored) {}
         return 0;
+    }
+
+    private static double validPrice(double value) {
+        return Double.isFinite(value) && value > 0 ? value : 0;
     }
 
     public double getSortPrice(boolean descending) {
@@ -94,11 +99,11 @@ public class CatalogItem implements Serializable {
     }
 
     private void writeObject(ObjectOutputStream out) throws IOException {
-        out.writeUTF(new Gson().toJson(this));
+        out.writeObject(new Gson().toJson(this));
     }
 
-    private void readObject(ObjectInputStream in) throws IOException {
-        String json = in.readUTF();
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        String json = (String) in.readObject();
         CatalogItem parsed = new Gson().fromJson(json, CatalogItem.class);
         if (parsed != null) {
             this.id = parsed.id;

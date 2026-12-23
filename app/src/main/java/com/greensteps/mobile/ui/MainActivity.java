@@ -72,6 +72,22 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         if (savedInstanceState == null) {
             binding.bottomNav.setSelectedItemId(initialTab);
         }
+        binding.bottomNav.setOnItemReselectedListener(item -> {
+            Fragment tab = getSupportFragmentManager().getPrimaryNavigationFragment();
+            if (tab == null || tab.getView() == null) return;
+            View root = tab.getView();
+            if (tab instanceof CommunityFragment) {
+                androidx.recyclerview.widget.RecyclerView feed = root.findViewById(R.id.rvCommFeed);
+                if (Motion.enabled()) feed.smoothScrollToPosition(0); else feed.scrollToPosition(0);
+            } else if (tab instanceof HomeFragment || tab instanceof ProfileFragment) {
+                View scroll = tab instanceof HomeFragment ? root.findViewById(R.id.homeScroll) : root;
+                if (Motion.enabled() && scroll instanceof android.widget.ScrollView)
+                    ((android.widget.ScrollView) scroll).smoothScrollTo(0,0);
+                else if (Motion.enabled() && scroll instanceof androidx.core.widget.NestedScrollView)
+                    ((androidx.core.widget.NestedScrollView) scroll).smoothScrollTo(0,0);
+                else scroll.scrollTo(0,0);
+            }
+        });
     }
 
     @Override
@@ -94,7 +110,13 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         binding.tvOfflineBanner.setVisibility(isConnected ? View.GONE : View.VISIBLE);
     }
 
-    void showPlanner() { binding.bottomNav.setSelectedItemId(R.id.nav_itinerary); }
+    void showPlanner() {
+        Fragment previous = getSupportFragmentManager().getPrimaryNavigationFragment();
+        String destination = previous instanceof HomeFragment ? ((HomeFragment) previous).selectedDestination() : null;
+        binding.bottomNav.setSelectedItemId(R.id.nav_itinerary);
+        Fragment next = getSupportFragmentManager().getPrimaryNavigationFragment();
+        if (next instanceof ItineraryFragment) ((ItineraryFragment) next).suggestDestination(destination);
+    }
 
     void showChallenge() {
         binding.bottomNav.setSelectedItemId(R.id.nav_community);
@@ -111,7 +133,7 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         if (next != null && next == current) return;
         androidx.fragment.app.FragmentTransaction tx = manager.beginTransaction()
                 .setReorderingAllowed(true)
-                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+                .setCustomAnimations(Motion.enabled() ? R.anim.gs_tab_in : 0, Motion.enabled() ? R.anim.gs_tab_out : 0);
         if (current != null) {
             tx.hide(current).setMaxLifecycle(current, androidx.lifecycle.Lifecycle.State.STARTED);
             android.view.View focus = getCurrentFocus();

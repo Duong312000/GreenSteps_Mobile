@@ -1,5 +1,7 @@
 package com.greensteps.mobile.ui;
 
+import com.greensteps.mobile.R;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -122,13 +124,13 @@ public class ProfileFragment extends Fragment {
         }
         MainActivity host = (MainActivity) requireActivity();
         binding.weeklyChallenge.setOnClickListener(v -> host.showChallenge());
-        if (sessionManager.isLoggedIn()) { loadWalletBalance(); refreshChallenge(); }
+        if (sessionManager.isLoggedIn()) { loadWalletBalance(); refreshChallenge(); refreshPassport(); }
         java.util.List<com.greensteps.mobile.data.model.CatalogItem> list = host.recentItems();
         binding.recentSection.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
         if (list.isEmpty()) return;
-        CatalogAdapter cards = new CatalogAdapter(item -> {
+        CatalogAdapter cards = new CatalogAdapter((item, photo) -> {
             host.remember(item);
-            startActivity(new Intent(host, ServiceDetailActivity.class).putExtra("item", item));
+            Motion.openDetail(host, item, photo);
         });
         binding.recentGrid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(host, 2));
         binding.recentGrid.setAdapter(cards);
@@ -138,6 +140,51 @@ public class ProfileFragment extends Fragment {
             host.clearRecent();
             cards.submitList(null);
             binding.recentSection.setVisibility(View.GONE);
+        });
+    }
+
+    private int passportVersion;
+    private void refreshPassport() {
+        int version = ++passportVersion;
+        FragmentProfileBinding screen = binding;
+        ApiClient.get(requireContext()).getBookings().enqueue(new Callback<>() {
+            @Override public void onResponse(@NonNull Call<java.util.List<com.greensteps.mobile.data.model.BookingModels.BookingItem>> c,
+                    @NonNull Response<java.util.List<com.greensteps.mobile.data.model.BookingModels.BookingItem>> r) {
+                if (binding != screen || version != passportVersion || !sessionManager.isLoggedIn()) return;
+                if (!r.isSuccessful() || r.body() == null) { screen.passport.setVisibility(View.GONE); return; }
+                screen.stamps.removeAllViews();
+                java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+                float scale = getResources().getDisplayMetrics().density;
+                for (var trip : r.body()) {
+                    if (trip == null || trip.id == null || !trip.completedTour() || !ids.add(trip.id)) continue;
+                    android.widget.TextView stamp = new android.widget.TextView(requireContext());
+                    stamp.setBackgroundResource(R.drawable.gs_stamp);
+                    stamp.setText(trip.getDisplayTitle());
+                    stamp.setTextColor(android.graphics.Color.WHITE);
+                    stamp.setTextSize(14);
+                    stamp.setRotation(screen.stamps.getChildCount() % 2 == 0 ? -3f : 3f);
+                    stamp.setMaxLines(3);
+                    stamp.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    stamp.setGravity(android.view.Gravity.CENTER);
+                    stamp.setPadding((int)(10*scale),(int)(8*scale),(int)(10*scale),(int)(8*scale));
+                    android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams((int)(154*scale),(int)(92*scale));
+                    size.setMarginEnd((int)(10*scale));
+                    stamp.setOnClickListener(v -> startActivity(new android.content.Intent(requireContext(),BookingDetailActivity.class)
+                            .putExtra("bookingId", trip.id)));
+                    screen.stamps.addView(stamp,size);
+                }
+                boolean arriving = screen.passport.getVisibility() != View.VISIBLE;
+                screen.passport.setVisibility(View.VISIBLE);
+                if (arriving) Motion.rise(screen.passport);
+                screen.passportCount.setText(ids.isEmpty() ? getString(R.string.passport_empty) : getString(R.string.passport_count,ids.size()));
+                screen.stampScroll.setVisibility(ids.isEmpty() ? View.GONE : View.VISIBLE);
+                screen.passport.setOnClickListener(v -> screen.rowMyBookings.performClick());
+            }
+
+            @Override public void onFailure(@NonNull Call<java.util.List<com.greensteps.mobile.data.model.BookingModels.BookingItem>> c,
+                    @NonNull Throwable t) {
+                if (binding == screen && version == passportVersion) screen.passport.setVisibility(View.GONE);
+            }
         });
     }
 
@@ -224,7 +271,13 @@ public class ProfileFragment extends Fragment {
         });
     }
 
+    private boolean balanceHidden() {
+        return requireContext().getSharedPreferences("display", android.content.Context.MODE_PRIVATE)
+                .getBoolean("balanceHidden", false);
+    }
+
     private void loadWalletBalance() {
+        if (balanceHidden()) { binding.tvWalletBalance.setText("•••••• ₫"); return; }
         if (!NetworkMonitorReceiver.isConnected(requireContext())) { binding.tvWalletBalance.setText("Ngoại tuyến"); return; }
         ApiClient.get(requireContext()).getWalletOverview().enqueue(new Callback<>() {
             @Override
@@ -237,7 +290,7 @@ public class ProfileFragment extends Fragment {
                             ? res.wallet.balance
                             : res.balance;
                     if (res.wallet != null && res.wallet.availableBalance != null) bal = res.wallet.availableBalance;
-                    binding.tvWalletBalance.setText(bal == null ? "Xem ví" : FormatUtils.money(bal));
+                    binding.tvWalletBalance.setText(balanceHidden() ? "•••••• ₫" : bal == null ? "Xem ví" : FormatUtils.money(bal));
                 } else binding.tvWalletBalance.setText("Xem ví");
             }
 

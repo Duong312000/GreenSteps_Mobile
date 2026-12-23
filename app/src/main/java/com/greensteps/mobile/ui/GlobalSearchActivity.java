@@ -35,10 +35,8 @@ public class GlobalSearchActivity extends AppCompatActivity {
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        adapter = new CatalogAdapter(item -> {
-            Intent i = new Intent(this, ServiceDetailActivity.class);
-            i.putExtra("item", item);
-            startActivity(i);
+        adapter = new CatalogAdapter((item, photo) -> {
+            Motion.openDetail(this, item, photo);
         });
         binding.rvSearchResults.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 2));
         binding.rvSearchResults.setAdapter(adapter);
@@ -46,6 +44,17 @@ public class GlobalSearchActivity extends AppCompatActivity {
         binding.filterType.setOnClickListener(v -> pick(true));
         binding.filterPrice.setOnClickListener(v -> pick(false));
         binding.searchWarning.setOnClickListener(v -> performSearch(lastQuery));
+        String initial = savedInstanceState == null ? getIntent().getStringExtra("query") : savedInstanceState.getString("query");
+        if (initial != null && !initial.trim().isEmpty()) {
+            binding.etGlobalSearch.setText(initial);
+            binding.etGlobalSearch.setSelection(initial.length());
+            performSearch(initial);
+        }
+        if (initial == null || initial.trim().isEmpty()) {
+            binding.etGlobalSearch.requestFocus();
+            binding.etGlobalSearch.post(() -> androidx.core.view.WindowCompat.getInsetsController(getWindow(),binding.etGlobalSearch)
+                    .show(androidx.core.view.WindowInsetsCompat.Type.ime()));
+        }
         binding.etGlobalSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 String q = binding.etGlobalSearch.getText() == null ? "" : binding.etGlobalSearch.getText().toString().trim();
@@ -56,13 +65,18 @@ public class GlobalSearchActivity extends AppCompatActivity {
         });
     }
 
+    @Override protected void onSaveInstanceState(@NonNull android.os.Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("query", lastQuery);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         adapter.refreshFavorites(this);
     }
 
     private int searchVersion, type, price;
-    private boolean partial;
+    private int failures;
     private String lastQuery = "";
 
     private void pick(boolean byType) {
@@ -84,22 +98,20 @@ public class GlobalSearchActivity extends AppCompatActivity {
         for (CatalogItem it : results) {
             if (type == 1 && !it.isTour || type == 2 && it.isTour) continue;
             double cost = it.getPriceValue();
-            if (price == 1 && !(cost > 0 && cost < 1000000)
-                    || price == 2 && !(cost >= 1000000 && cost <= 3000000)
-                    || price == 3 && !(cost > 3000000)) continue;
+            if (!ExploreFilters.withinBudget(cost, price)) continue;
             list.add(it);
         }
         adapter.submitList(list);
-        binding.searchWarning.setVisibility(partial ? View.VISIBLE : View.GONE);
-        binding.searchWarning.setText("Chưa tải đủ kết quả. Chạm để thử lại.");
-        binding.tvSearchEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-        binding.tvSearchEmpty.setText(partial ? "Kết quả có thể chưa đầy đủ." : results.isEmpty()
+        binding.searchWarning.setVisibility(failures > 0 && pending == 0 ? View.VISIBLE : View.GONE);
+        binding.searchWarning.setText(failures == 2 ? "Tìm lại" : "Chưa tải đủ kết quả. Chạm để thử lại.");
+        binding.tvSearchEmpty.setVisibility(pending == 0 && list.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.tvSearchEmpty.setText(failures == 2 ? "Không tải được kết quả. Kiểm tra kết nối của bạn." : failures > 0 ? "Chưa có kết quả từ nguồn đã tải." : results.isEmpty()
                 ? "Không có kết quả cho “" + lastQuery + "”." : "Không có kết quả theo bộ lọc này.");
     }
 
     private void performSearch(String q) {
         lastQuery = q;
-        partial = false;
+        failures = 0;
         binding.searchWarning.setVisibility(View.GONE);
         androidx.core.view.WindowCompat.getInsetsController(getWindow(),binding.etGlobalSearch)
                 .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
@@ -109,50 +121,47 @@ public class GlobalSearchActivity extends AppCompatActivity {
         binding.pbSearch.setVisibility(View.VISIBLE);
         binding.tvSearchEmpty.setVisibility(View.GONE);
 
-        ApiClient.get(this).searchTours(q).enqueue(new Callback<>() {
-            @Override
-            public void onResponse(@NonNull Call<List<CatalogItem>> call, @NonNull Response<List<CatalogItem>> response) {
-                if (version != searchVersion || isDestroyed()) return;
-                if (response.isSuccessful() && response.body() != null) {
-                    for (CatalogItem it : response.body()) {
-                        it.isTour = true;
-                        results.add(it);
-                    }
-                } else partial = true;
-                searchServicesAlso(q, version);
-            }
+        cancelSearch();
+        pending = 2;
+        tours = ApiClient.get(this).searchTours(q);
+        services = ApiClient.get(this).searchServices(q);
+        fetch(tours, true, version);
+        fetch(services, false, version);
+    }
 
-            @Override
-            public void onFailure(@NonNull Call<List<CatalogItem>> call, @NonNull Throwable t) {
-                if (version != searchVersion || isDestroyed()) return;
-                partial = true;
-                searchServicesAlso(q, version);
+    private Call<List<CatalogItem>> tours, services;
+    private int pending;
+
+    private void fetch(Call<List<CatalogItem>> request, boolean tour, int version) {
+        request.enqueue(new Callback<>() {
+            @Override public void onResponse(@NonNull Call<List<CatalogItem>> call,
+                    @NonNull Response<List<CatalogItem>> response) {
+                finishSource(response.isSuccessful() ? response.body() : null);
+            }
+            @Override public void onFailure(@NonNull Call<List<CatalogItem>> call, @NonNull Throwable t) {
+                finishSource(null);
+            }
+            private void finishSource(List<CatalogItem> rows) {
+                if (version != searchVersion || request.isCanceled() || isDestroyed() || isFinishing()) return;
+                if (rows == null) failures++;
+                else for (CatalogItem row : rows) {
+                    if (row == null || row.id == null) continue;
+                    row.isTour = tour;
+                    results.add(row);
+                }
+                if (--pending == 0) binding.pbSearch.setVisibility(View.GONE);
+                render();
             }
         });
     }
 
-    private void searchServicesAlso(String q, int version) {
-        ApiClient.get(this).searchServices(q).enqueue(new Callback<>() {
-            @Override
-            public void onResponse(@NonNull Call<List<CatalogItem>> call, @NonNull Response<List<CatalogItem>> response) {
-                if (version != searchVersion || isDestroyed()) return;
-                binding.pbSearch.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null) {
-                    for (CatalogItem it : response.body()) {
-                        it.isTour = false;
-                        results.add(it);
-                    }
-                } else partial = true;
-                render();
-            }
+    private void cancelSearch() {
+        if (tours != null) tours.cancel();
+        if (services != null) services.cancel();
+    }
 
-            @Override
-            public void onFailure(@NonNull Call<List<CatalogItem>> call, @NonNull Throwable t) {
-                if (version != searchVersion || isDestroyed()) return;
-                binding.pbSearch.setVisibility(View.GONE);
-                partial = true;
-                render();
-            }
-        });
+    @Override protected void onDestroy() {
+        cancelSearch();
+        super.onDestroy();
     }
 }

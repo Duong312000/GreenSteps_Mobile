@@ -56,15 +56,13 @@ public class BookingResultActivity extends AppCompatActivity {
     }
 
     private void renderStatus(String status, BookingModels.BookingItem b) {
+        binding.successSeal.setVisibility("SUCCESS".equals(status) ? android.view.View.VISIBLE : android.view.View.GONE);
         String amountLine = (b != null && b.value != null) ? "\nSố tiền: " + FormatUtils.formatVnd(b.value) : "";
         String titleLine = (b != null) ? "\nDịch vụ: " + b.getDisplayTitle() : "";
         if ("SUCCESS".equals(status)) {
             if (animateSuccess) {
                 animateSuccess = false;
-                binding.tvResultBadge.setScaleX(.8f);
-                binding.tvResultBadge.setScaleY(.8f);
-                binding.tvResultBadge.animate().scaleX(1f).scaleY(1f).setDuration(250)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
+                binding.successSeal.post(() -> Motion.acknowledge(binding.successSeal));
             }
             binding.tvResultBadge.setText("Đã xác nhận");
             binding.tvResultTitle.setText("Đặt chỗ thành công");

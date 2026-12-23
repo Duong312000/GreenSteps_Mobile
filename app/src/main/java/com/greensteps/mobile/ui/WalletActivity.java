@@ -41,6 +41,7 @@ public class WalletActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        hideAmount = getSharedPreferences("display", MODE_PRIVATE).getBoolean("balanceHidden", false);
         binding = ActivityWalletBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
@@ -146,11 +147,41 @@ public class WalletActivity extends AppCompatActivity {
         sheet.show();
     }
 
+    private android.animation.ValueAnimator pointsAnimation;
+    private int overviewVersion;
+
+    private void displayPoints(long points) {
+        if (pointsAnimation != null) pointsAnimation.cancel();
+        binding.pointsSummary.setText(getString(com.greensteps.mobile.R.string.wallet_points,points));
+        if (!Motion.enabled() || points <= 0 || points > Integer.MAX_VALUE) return;
+        pointsAnimation = android.animation.ValueAnimator.ofInt(0,(int)points);
+        pointsAnimation.setDuration(420);
+        pointsAnimation.addUpdateListener(anim -> binding.pointsSummary.setText(
+                getString(com.greensteps.mobile.R.string.wallet_points,(Integer)anim.getAnimatedValue())));
+        pointsAnimation.start();
+    }
+
+    @Override protected void onDestroy() {
+        overviewVersion++;
+        if (pointsAnimation != null) pointsAnimation.cancel();
+        super.onDestroy();
+    }
+
+    private boolean hideAmount;
+
+    private void renderBalance(Double value) {
+        binding.tvWalletSummary.setText(value == null ? "Chưa có số dư" :
+                hideAmount ? "•••••• ₫" : FormatUtils.money(value));
+        binding.toggleBalance.setText(hideAmount ? "Hiện số dư" : "Ẩn số dư");
+    }
+
     private void loadOverview() {
+        int version = ++overviewVersion;
         ApiClient.get(this).getWalletOverview().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<WalletModels.WalletOverviewResponse> call,
                                    @NonNull Response<WalletModels.WalletOverviewResponse> response) {
+                if (version != overviewVersion || isFinishing()) return;
                 if (response.isSuccessful() && response.body() != null) {
                     WalletModels.WalletOverviewResponse res = response.body();
                     Double bal = res.wallet != null && res.wallet.balance != null
@@ -159,9 +190,21 @@ public class WalletActivity extends AppCompatActivity {
                             ? res.wallet.greenPoints : res.points;
                     if (res.wallet != null && res.wallet.availableBalance != null) bal = res.wallet.availableBalance;
                     binding.btnActivateWallet.setVisibility(res.wallet != null && Boolean.TRUE.equals(res.wallet.registered) ? View.GONE : View.VISIBLE);
-                    binding.tvWalletSummary.setText((bal == null ? "Chưa có số dư" : "Khả dụng: " + FormatUtils.money(bal))
-                            + (pts == null ? "" : "\nĐiểm xanh: " + Math.round(pts)));
+                    binding.tvWalletSummary.setOnClickListener(null);
+                    final Double amount = bal;
+                    renderBalance(amount);
+                    binding.toggleBalance.setVisibility(amount == null ? View.GONE : View.VISIBLE);
+                    binding.toggleBalance.setOnClickListener(v -> {
+                        hideAmount = !hideAmount;
+                        getSharedPreferences("display", MODE_PRIVATE).edit().putBoolean("balanceHidden", hideAmount).apply();
+                        renderBalance(amount);
+                        Motion.rise(binding.tvWalletSummary);
+                    });
+                    binding.pointsSummary.setVisibility(pts == null ? View.GONE : View.VISIBLE);
+                    if (pts != null) displayPoints(Math.round(pts));
                 } else {
+                    binding.pointsSummary.setVisibility(View.GONE);
+                    binding.toggleBalance.setVisibility(View.GONE);
                     binding.tvWalletSummary.setText("Chưa tải được số dư. Chạm để thử lại.");
                     binding.tvWalletSummary.setOnClickListener(v -> loadOverview());
                 }
@@ -169,7 +212,10 @@ public class WalletActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(@NonNull Call<WalletModels.WalletOverviewResponse> call, @NonNull Throwable t) {
-                binding.tvWalletSummary.setText("Chưa tải được số dư. Chạm để thử lại.");
+                if (version != overviewVersion || isFinishing()) return;
+                binding.pointsSummary.setVisibility(View.GONE);
+                    binding.toggleBalance.setVisibility(View.GONE);
+                    binding.tvWalletSummary.setText("Chưa tải được số dư. Chạm để thử lại.");
                 binding.tvWalletSummary.setOnClickListener(v -> loadOverview());
             }
         });

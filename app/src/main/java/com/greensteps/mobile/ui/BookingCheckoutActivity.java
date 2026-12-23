@@ -39,6 +39,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private double quotedTotal;
     private boolean sepayAvailable;
     private boolean submitting;
+    private boolean needsCheck;
     private boolean checkingVoucher;
     private boolean quoting;
 
@@ -68,6 +69,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         } else {
             cal.setTimeInMillis(savedInstanceState.getLong("date", cal.getTimeInMillis()));
             guests = savedInstanceState.getInt("guests", 1);
+            needsCheck = savedInstanceState.getBoolean("needsCheck");
             checkoutIdempotencyKey = savedInstanceState.getString("bookingKey", checkoutIdempotencyKey);
         }
         dateSelection = cal;
@@ -93,7 +95,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             }
         });
 
-        binding.btnConfirmCheckout.setOnClickListener(v -> submitBooking());
+        binding.tvCheckoutError.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        binding.btnConfirmCheckout.setOnClickListener(v -> {
+            if (needsCheck) {
+                startActivity(new Intent(this, MyBookingsActivity.class));
+                finish();
+            } else if (quotedSubtotal == null) {
+                refreshQuote();
+            } else submitBooking();
+        });
+        if (needsCheck) checkOrder();
         var couponPicker = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
             String code = result.getData().getStringExtra("voucherCode");
@@ -126,6 +137,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         if (dateSelection != null) state.putLong("date", dateSelection.getTimeInMillis());
         state.putInt("guests", guests);
+        state.putBoolean("needsCheck", needsCheck || submitting);
         state.putString("bookingKey", checkoutIdempotencyKey);
     }
 
@@ -138,6 +150,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     }
 
     private void refreshQuote() {
+        if (needsCheck || submitting) return;
+        binding.tvCheckoutError.setVisibility(View.GONE);
         int version = ++quoteVersion;
         quotedSubtotal = null;
         resetVoucher();
@@ -257,16 +271,29 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     }
 
     private void updateTotal() {
+        if (needsCheck) {
+            for (View control : new View[]{binding.btnGuestMinus, binding.btnGuestPlus, binding.btnPickDate,
+                    binding.etVoucherCode, binding.chooseCoupon, binding.rbWallet, binding.rbSepay, binding.btnApplyVoucher})
+                control.setEnabled(false);
+            binding.btnConfirmCheckout.setEnabled(true);
+            binding.btnConfirmCheckout.setText(R.string.checkout_verify);
+            binding.tvGuestCount.setText(guests + " khách");
+            binding.totalLabel.setText(R.string.order_status);
+            binding.tvCheckoutTotal.setText(R.string.order_unverified);
+            binding.quoteSummary.setVisibility(View.GONE);
+            return;
+        }
         binding.btnGuestMinus.setEnabled(!submitting && guests > 1);
         binding.btnGuestPlus.setEnabled(!submitting && guests < 20);
         binding.btnPickDate.setEnabled(!submitting);
         binding.etVoucherCode.setEnabled(!submitting);
-        binding.chooseCoupon.setEnabled(!submitting && !quoting && !checkingVoucher);
+        binding.chooseCoupon.setEnabled(quotedSubtotal != null && !submitting && !quoting && !checkingVoucher);
         binding.rbWallet.setEnabled(!submitting);
         binding.rbSepay.setEnabled(!submitting && sepayAvailable);
-        binding.btnApplyVoucher.setEnabled(!submitting && !checkingVoucher && !quoting);
+        binding.btnApplyVoucher.setEnabled(quotedSubtotal != null && !submitting && !checkingVoucher && !quoting);
         binding.btnConfirmCheckout.setEnabled(!submitting && !checkingVoucher && !quoting);
-        binding.btnConfirmCheckout.setText(submitting ? "Đang đặt…" : getString(R.string.action_confirm_booking));
+        binding.btnConfirmCheckout.setText(submitting ? R.string.checkout_pending : quoting ? R.string.quote_loading
+                : checkingVoucher ? R.string.coupon_loading : quotedSubtotal == null ? R.string.quote_retry : R.string.review_booking);
         boolean hasQuote = quotedSubtotal != null;
         boolean partial = hasQuote && quotedTotal > quotedSubtotal;
         binding.quoteSummary.setVisibility(partial ? View.VISIBLE : View.GONE);
@@ -279,7 +306,11 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 ? "Tạm tính" : partial ? "Trả ngay" : "Tổng thanh toán");
         binding.tvGuestCount.setText(guests + " khách");
         double total = Math.max(0, subtotal() - voucherDiscount);
-        binding.tvCheckoutTotal.setText(total == 0 && (hasQuote || subtotal() > 0) ? "0 ₫" : FormatUtils.formatVnd(total));
+        String displayedTotal = total == 0 && (hasQuote || subtotal() > 0) ? "0 ₫" : FormatUtils.formatVnd(total);
+        if (!displayedTotal.contentEquals(binding.tvCheckoutTotal.getText())) {
+            binding.tvCheckoutTotal.setText(displayedTotal);
+            Motion.rise(binding.tvCheckoutTotal);
+        }
     }
 
     private void submitBooking() {
@@ -305,7 +336,34 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             binding.etVoucherCode.requestFocus();
             return;
         }
-        // Double-click lock
+        if (submitting || needsCheck || quoting || checkingVoucher) return;
+        boolean wallet = selected == R.id.rbWallet;
+        double due = Math.max(0, quotedSubtotal - voucherDiscount);
+        double later = Math.max(0, quotedTotal - quotedSubtotal);
+        String summary = item.getDisplayTitle() + "\n" + binding.btnPickDate.getText() + " · " + guests + " khách"
+                + "\n\n" + (wallet ? "Ví GreenSteps" : "Chuyển khoản SePay")
+                + (appliedVoucherCode == null ? "" : "\nMã " + appliedVoucherCode + "  −" + FormatUtils.money(voucherDiscount))
+                + "\nTrả ngay: " + FormatUtils.money(due)
+                + (later > 0 ? "\nCòn lại: " + FormatUtils.money(later) : "");
+        int version = quoteVersion;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Xác nhận đặt chỗ")
+                .setMessage(summary)
+                .setNegativeButton("Chỉnh sửa", null)
+                .setPositiveButton(wallet ? "Đặt và trả bằng ví" : "Đặt và mở QR", (d, which) -> {
+                    if (version == quoteVersion && !submitting && !needsCheck
+                            && selected == binding.rgPaymentMethod.getCheckedRadioButtonId()) createOrder();
+                }).show();
+    }
+
+    private void checkOrder() {
+        submitting = false;
+        needsCheck = true;
+        updateTotal();
+        showError("Chưa nhận được kết quả. Kiểm tra danh sách đơn trước khi đặt lại.");
+    }
+
+    private void createOrder() {
         submitting = true;
         updateTotal();
         String paymentMethod = binding.rgPaymentMethod.getCheckedRadioButtonId() == R.id.rbWallet ? "wallet" : "sepay";
@@ -328,6 +386,13 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(@NonNull Call<BookingModels.CreateBookingResponse> call,
                                            @NonNull Response<BookingModels.CreateBookingResponse> response) {
+                        if (isDestroyed() || isFinishing()) return;
+                        if (response.code() >= 500 || response.code() == 408 || (response.isSuccessful()
+                                && (response.body() == null || (response.body().success
+                                && android.text.TextUtils.isEmpty(response.body().bookingId))))) {
+                            checkOrder();
+                            return;
+                        }
                         if (response.isSuccessful() && response.body() != null && response.body().success) {
                             BookingModels.CreateBookingResponse res = response.body();
                             if ("sepay".equals(paymentMethod)) {
@@ -358,9 +423,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(@NonNull Call<BookingModels.CreateBookingResponse> call, @NonNull Throwable t) {
-                        submitting = false;
-                        updateTotal();
-                        showError("Chưa xác nhận được đơn. Kiểm tra Chuyến đi của tôi trước khi đặt lại.");
+                        if (!isDestroyed() && !isFinishing()) checkOrder();
                     }
                 });
     }

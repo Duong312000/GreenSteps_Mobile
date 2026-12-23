@@ -14,9 +14,10 @@
         android:paddingHorizontal="12dp">
 
         <ImageButton
+            android:stateListAnimator="@animator/gs_press"
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ui_btn_back_description"
             android:src="@drawable/ic_arrow_back" />
@@ -46,9 +47,9 @@
         <EditText
             android:id="@+id/etLookupPhone"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_surface_hairline"
+            android:background="@drawable/gs_field"
             android:hint="@string/ui_et_lookup_phone_hint"
             android:inputType="textEmailAddress" android:autofillHints="emailAddress,phone"
             android:paddingHorizontal="12dp"
@@ -70,14 +71,14 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.greensteps.mobile.ui.RevealList
             android:id="@+id/rvLookupResults"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="16dp" />
 
-        <TextView
+        <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvLookupEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -85,6 +86,6 @@
             android:padding="24dp"
             android:text="@string/ui_tv_lookup_empty"
             android:textColor="@color/gs_text_muted"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
     </FrameLayout>
 </LinearLayout>

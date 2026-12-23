@@ -105,7 +105,7 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
         if (url == null || url.isEmpty() || isDestroyed() || isFinishing()) return;
         binding.postPhoto.setVisibility(android.view.View.VISIBLE);
         PhotoViewer.attach(binding.postPhoto, url);
-        com.bumptech.glide.Glide.with(this).load(url).error(com.greensteps.mobile.R.drawable.ic_brand_leaf).into(binding.postPhoto);
+        com.bumptech.glide.Glide.with(this).load(url).error(com.greensteps.mobile.R.drawable.bg_image_placeholder).into(binding.postPhoto);
     }
 
     private void loadPostDetail() {
@@ -147,6 +147,7 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
                 android.text.SpannableStringBuilder body = new android.text.SpannableStringBuilder();
                 appendComments(body, response.body(), 0);
                 binding.tvCommentsBlock.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+                Motion.rise(binding.tvCommentsBlock);
                 binding.tvCommentsBlock.setText(body.length() == 0 ? "Chưa có bình luận nào. Hãy chia sẻ cảm nhận của bạn." : body);
             }
 
@@ -203,7 +204,7 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
             public void onResponse(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Response<BookingModels.BasicResponse> response) {
                 binding.btnPostLike.setEnabled(true);
                 if (response.isSuccessful()) {
-                    binding.btnPostLike.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    Motion.acknowledge(binding.btnPostLike);
                     liked = !liked;
                     returnChanges();
                     binding.btnPostLike.setText(liked ? "Đã thích" : "Thích");
@@ -228,6 +229,7 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
                     returnChanges();
                     saved = response.body().saved == null ? !saved : response.body().saved;
                     renderSave();
+                    Motion.acknowledge(binding.btnPostSave);
                 } else Toast.makeText(CommunityPostDetailActivity.this, "Không thể lưu bài viết.", Toast.LENGTH_SHORT).show();
             }
             @Override public void onFailure(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Throwable error) {

@@ -46,7 +46,7 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
         String days = FormatUtils.safeText(item.days, "Tùy chỉnh");
         int photo = DestinationCarouselAdapter.photo(dest);
         holder.binding.tripCover.setVisibility(photo == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
-        if (photo != 0) com.bumptech.glide.Glide.with(holder.itemView).load(photo).centerCrop().into(holder.binding.tripCover);
+        if (photo != 0) com.bumptech.glide.Glide.with(holder.itemView).load(photo).centerCrop().transition(Motion.photoFade()).into(holder.binding.tripCover);
         if (days.matches("[0-9]+")) days += " ngày";
         holder.binding.tvItinMeta.setText(dest + " • " + days);
         holder.binding.btnDeleteItin.setOnClickListener(v -> {

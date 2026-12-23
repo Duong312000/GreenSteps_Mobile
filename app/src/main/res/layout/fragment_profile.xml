@@ -17,7 +17,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/gs_cover_fade" android:paddingTop="76dp" android:paddingBottom="18dp" android:paddingHorizontal="16dp"
+            android:background="@drawable/gs_cover_fade" android:paddingTop="106dp" android:paddingBottom="18dp" android:paddingHorizontal="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             >
@@ -71,6 +71,20 @@
                 app:strokeColor="@color/gs_white" />
         </LinearLayout>
 
+            <TextView android:layout_width="match_parent" android:layout_height="74dp" android:background="@drawable/gs_sky_shade"
+                android:drawableStart="@drawable/gs_mark" android:drawablePadding="10dp" android:gravity="center_vertical"
+                android:paddingHorizontal="16dp" android:paddingBottom="12dp" android:text="@string/passport_title" android:letterSpacing="0.1"
+                android:textSize="12sp" android:textStyle="bold" android:textColor="@color/gs_white"/>
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/gs_paper" android:clipToOutline="true" android:layout_marginTop="8dp">
+        <LinearLayout android:id="@+id/passport" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/gs_contours"  android:padding="16dp"  android:visibility="gone">
+            <TextView android:id="@+id/passportCount" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="17sp" android:textStyle="bold" android:textColor="#FFDC73"/>
+            <HorizontalScrollView android:id="@+id/stampScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                <LinearLayout android:orientation="horizontal" android:id="@+id/stamps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="10dp"/>
+            </HorizontalScrollView>
+        </LinearLayout>
         </FrameLayout>
         <com.google.android.material.button.MaterialButton android:id="@+id/loginNow" style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/login_now" android:visibility="gone"/>
@@ -427,7 +441,7 @@
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:textSize="16sp" android:textColor="@color/gs_text_primary" android:textStyle="bold" android:text="@string/ui_vua_xem" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/clearRecent" android:textSize="13sp" android:textColor="@color/gs_primary" android:minHeight="48dp" android:gravity="center" android:text="@string/ui_clear_recent" />
             </LinearLayout>
-            <androidx.recyclerview.widget.RecyclerView android:id="@+id/recentGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false"/>
+            <com.greensteps.mobile.ui.RevealList android:id="@+id/recentGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false"/>
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton

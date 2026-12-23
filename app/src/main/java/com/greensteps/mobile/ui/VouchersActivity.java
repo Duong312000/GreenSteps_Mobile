@@ -86,26 +86,26 @@ public class VouchersActivity extends AppCompatActivity {
     }
 
     private void loadVouchers() {
-        binding.pbLoading.setVisibility(View.VISIBLE);
+        ListFeedback.loading(binding.tvEmpty, binding.pbLoading);
         ApiClient.get(this).getMyVouchers().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<CustomerModels.VouchersResponse> call,
                                    @NonNull Response<CustomerModels.VouchersResponse> response) {
                 binding.pbLoading.setVisibility(View.GONE);
-                items.clear();
-                if (response.isSuccessful() && response.body() != null && response.body().getList() != null) {
-                    items.addAll(response.body().getList());
+                if (!(response.isSuccessful() && response.body() != null && response.body().getList() != null)) {
+                    ListFeedback.retry(binding.tvEmpty, binding.pbLoading, "kho mã", VouchersActivity.this::loadVouchers);
+                    return;
                 }
+                items.clear();
+                items.addAll(response.body().getList());
                 adapter.notifyDataSetChanged();
-                binding.tvEmpty.setText("Hiện bạn chưa có mã ưu đãi nào.");
+                binding.tvEmpty.setText("Bạn chưa có mã ưu đãi.");
                 binding.tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onFailure(@NonNull Call<CustomerModels.VouchersResponse> call, @NonNull Throwable t) {
-                binding.pbLoading.setVisibility(View.GONE);
-                binding.tvEmpty.setText("Không tải được danh sách ưu đãi.");
-                binding.tvEmpty.setVisibility(View.VISIBLE);
+                ListFeedback.retry(binding.tvEmpty, binding.pbLoading, "kho mã", VouchersActivity.this::loadVouchers);
             }
         });
     }

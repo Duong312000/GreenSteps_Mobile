@@ -85,6 +85,7 @@ public class AccountSecurityActivity extends AppCompatActivity {
         otherPanel.setVisibility(android.view.View.GONE);
         other.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,android.R.drawable.arrow_down_float,0);
         panel.setVisibility(open ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (open) Motion.rise(panel);
         heading.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,
                 open ? android.R.drawable.arrow_up_float : android.R.drawable.arrow_down_float,0);
         androidx.core.view.ViewCompat.setStateDescription(heading, open ? "Đã mở" : "Đã thu gọn");
