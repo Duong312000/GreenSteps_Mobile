@@ -7,7 +7,7 @@
 
     <LinearLayout android:id="@+id/chatHeader"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -39,10 +39,18 @@
         android:layout_height="1dp"
         android:background="@color/gs_border_hairline" />
 
-    <TextView android:id="@+id/editJourney" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <LinearLayout android:id="@+id/chatTools" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical"
+        android:background="@color/gs_mint_surface">
+    <TextView android:id="@+id/editJourney" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:minHeight="48dp" android:paddingHorizontal="16dp" android:gravity="center_vertical"
         android:background="@color/gs_mint_surface" android:textColor="@color/gs_primary_dark" android:visibility="gone"
         android:drawableEnd="@drawable/ic_chevron_right" android:textStyle="bold" android:text="@string/change_trip"/>
+    <TextView android:id="@+id/newChat" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+        android:paddingHorizontal="16dp" android:text="+ Chat mới" android:textStyle="bold"
+        android:textColor="@color/gs_primary_dark" android:background="?attr/selectableItemBackground"/>
+    </LinearLayout>
     <ScrollView android:id="@+id/tripBuilder" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:scrollbars="none">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="10dp">
@@ -100,8 +108,12 @@
                 <TextView android:id="@+id/duration" android:layout_width="wrap_content" android:minWidth="80dp" android:gravity="center" android:layout_height="wrap_content" android:textColor="@color/gs_primary" android:textSize="16sp" android:textStyle="bold" android:accessibilityLiveRegion="polite"/>
                 <TextView android:id="@+id/moreDays" style="@style/DayStep" android:text="@string/day_plus" android:contentDescription="@string/more_days"/>
             </LinearLayout>
-            <TextView android:id="@+id/tripStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp"
-                android:minHeight="52dp" android:gravity="center_vertical" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/gs_primary" android:background="?attr/selectableItemBackground"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp" android:paddingVertical="6dp" android:textSize="16sp"
+                android:textStyle="bold" android:text="Bạn thích trải nghiệm nào?"/>
+            <com.google.android.material.chip.ChipGroup android:id="@+id/tripStyles"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp" android:paddingBottom="8dp"/>
         </LinearLayout>
     </ScrollView>
     <com.greensteps.mobile.ui.RevealList android:visibility="gone"
@@ -112,10 +124,10 @@
         android:clipToPadding="false"
         android:padding="16dp" />
     <com.greensteps.mobile.ui.TypingStatus android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/aiStatus" android:textSize="13sp" android:textColor="@color/gs_primary" android:visibility="gone" android:padding="12dp" android:accessibilityLiveRegion="polite" android:text="@string/ui_ai_status" />
-    <HorizontalScrollView android:id="@+id/prompts" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:scrollbars="none">
+    <HorizontalScrollView android:fillViewport="true" android:id="@+id/prompts" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/askBudget" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/cost_prompt" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/askTrip" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/trip_prompt" />
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askBudget" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/cost_prompt" />
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askTrip" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/trip_prompt" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -147,7 +159,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSendChat"
             style="@style/Widget.GreenSteps.PrimaryButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:minHeight="48dp"

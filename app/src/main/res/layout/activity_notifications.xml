@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -35,10 +35,19 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnReadAll"
             style="@style/Widget.GreenSteps.OutlinedButton"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/ui_btn_read_all" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClearAll"
+            style="@style/Widget.GreenSteps.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="36dp"
-            android:text="@string/ui_btn_read_all" />
+            android:minHeight="48dp"
+            android:layout_marginStart="4dp"
+            android:paddingHorizontal="8dp"
+            android:text="Xóa hết" />
     </LinearLayout>
 
     <View
@@ -68,7 +77,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvNotifEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:text="@string/ui_tv_notif_empty"

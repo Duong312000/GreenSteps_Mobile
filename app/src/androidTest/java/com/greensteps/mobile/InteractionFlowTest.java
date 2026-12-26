@@ -45,7 +45,11 @@ public class InteractionFlowTest {
             Request r = chain.request();
             String path = r.url().encodedPath();
             String json = "{\"success\":true}";
-            if (path.equals("/bookings/quote")) {
+            if (path.equals("/transport/rentals/R1") && r.method().equals("GET")) {
+                json = "{'data':{'_id':'R1','price_per_hour':15000,'price_per_day':90000,'deposit':300000}}".replace((char)39,(char)34);
+            } else if (path.equals("/food/places/F1") && r.method().equals("GET")) {
+                json = "{\"id\":\"F1\",\"name\":\"Test\",\"bookingEnabled\":true,\"capacity\":3}";
+            } else if (path.equals("/bookings/quote")) {
                 json = "{\"success\":true,\"total\":120000,\"amountDueNow\":40000}";
             } else if (r.method().equals("POST")) {
                 okio.Buffer data = new okio.Buffer();
@@ -83,6 +87,13 @@ public class InteractionFlowTest {
     private void open(Class<? extends Activity> type) {
         Intent i = new Intent(device.getTargetContext(), type).putExtra("bookingId","B1")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (type == CommunityPostDetailActivity.class) {
+            String base = "android.resource://"+device.getTargetContext().getPackageName()+"/";
+            i.putStringArrayListExtra("photos",new java.util.ArrayList<>(java.util.Arrays.asList(
+                    base+R.drawable.gs_coast,base+R.drawable.gs_hoian,base+R.drawable.gs_dalat)));
+        }
+        if (type == TransportDetailActivity.class) i.putExtra("id","R1").putExtra("kind","rental");
+        if (type == FoodDetailActivity.class) i.putExtra("id","F1");
         if (type == MainActivity.class) i.putExtra("tab",R.id.nav_itinerary);
         if (type == com.greensteps.mobile.ui.BookingCheckoutActivity.class) {
             var item = new com.greensteps.mobile.data.model.CatalogItem();
@@ -131,6 +142,59 @@ public class InteractionFlowTest {
         await(() -> view(id) != null && view(id).isEnabled());
         device.runOnMainSync(() -> view(id).performClick());
         device.waitForIdleSync();
+    }
+
+    @Test public void albumNavigation() {
+        open(CommunityPostDetailActivity.class);
+        click(R.id.photoCount);
+        await(() -> view(R.id.albumCount) != null);
+        device.runOnMainSync(() -> assertFalse(view(R.id.albumPrev).isEnabled()));
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        float y = metrics.heightPixels * .5f;
+        long start = SystemClock.uptimeMillis();
+        for (int i=0;i<=12;i++) {
+            int action = i==0 ? android.view.MotionEvent.ACTION_DOWN : i==12 ?
+                    android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,
+                    metrics.widthPixels * (.8f - i*.05f),y,0);
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            device.sendPointerSync(event);
+            event.recycle();
+            SystemClock.sleep(14);
+        }
+        await(() -> "2 / 3".contentEquals(((TextView)view(R.id.albumCount)).getText()));
+        click(R.id.albumNext);
+        device.runOnMainSync(() -> {
+            assertEquals("3 / 3", ((TextView)view(R.id.albumCount)).getText().toString());
+            assertFalse(view(R.id.albumNext).isEnabled());
+        });
+        click(R.id.albumPrev);
+        device.runOnMainSync(() -> assertEquals("2 / 3", ((TextView)view(R.id.albumCount)).getText().toString()));
+        device.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        await(() -> view(R.id.albumCount) == null && view(R.id.photoCount) != null);
+        assertEquals(0,writes.get());
+    }
+
+    @Test public void rentalEstimateBeforeSubmission() {
+        open(TransportDetailActivity.class);
+        await(() -> view(R.id.estimate) != null && ((TextView)view(R.id.estimate)).getText().toString().contains("08:00"));
+        device.runOnMainSync(() -> {
+            ((android.view.ViewGroup)view(R.id.hours)).getChildAt(1).performClick();
+            String price = ((TextView)view(R.id.estimate)).getText().toString();
+            assertTrue(price.contains("11:00"));
+            assertTrue(price.replaceAll("[^0-9]","").contains("45000300000"));
+            assertNull(view(R.id.etTransSeats));
+        });
+        assertEquals(0,writes.get());
+    }
+
+    @Test public void foodCapacityBeforeSubmission() {
+        open(FoodDetailActivity.class);
+        await(() -> view(R.id.arrivalFields) != null);
+        click(R.id.moreGuests);
+        await(() -> "3".contentEquals(((TextView)view(R.id.etFoodGuests)).getText()));
+        device.runOnMainSync(() -> assertFalse(view(R.id.moreGuests).isEnabled()));
+        assertEquals(0,writes.get());
     }
 
     @Test public void cancelCanBeAbortedAndLostResponseLocksActions() {

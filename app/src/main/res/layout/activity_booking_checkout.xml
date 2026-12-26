@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -76,6 +76,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:id="@+id/bookingDateLabel"
                 android:text="@string/ui_ngay_khoi_hanh"
                 android:textColor="@color/gs_text_primary"
                 android:textSize="14sp" />
@@ -88,6 +89,63 @@
                 android:layout_marginTop="6dp"
                 android:gravity="start|center_vertical"
                 android:text="@string/ui_btn_pick_date" />
+
+            <LinearLayout
+                android:id="@+id/lodgingFields"
+                android:visibility="gone"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Ngày trả phòng"
+                    android:textColor="@color/gs_text_primary"
+                    android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPickCheckOut"
+                    style="@style/Widget.GreenSteps.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="start|center_vertical" />
+                <TextView android:id="@+id/tvStayNights"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/gs_text_secondary"
+                    android:textSize="13sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Số lượng phòng"
+                    android:textColor="@color/gs_text_primary"
+                    android:textSize="14sp" />
+                <LinearLayout android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_surface_hairline"
+                    android:gravity="center_vertical" android:orientation="horizontal"
+                    android:paddingHorizontal="12dp" android:paddingVertical="8dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRoomMinus"
+                        style="@style/Widget.GreenSteps.OutlinedButton"
+                        android:layout_width="48dp" android:layout_height="wrap_content"
+                        android:minHeight="48dp" android:minWidth="48dp" android:padding="0dp"
+                        android:contentDescription="Giảm số phòng" android:text="-"/>
+                    <TextView android:id="@+id/tvRoomCount"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:gravity="center"
+                        android:textColor="@color/gs_text_primary" android:textStyle="bold"/>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRoomPlus"
+                        style="@style/Widget.GreenSteps.OutlinedButton"
+                        android:layout_width="48dp" android:layout_height="wrap_content"
+                        android:minHeight="48dp" android:minWidth="48dp" android:padding="0dp"
+                        android:contentDescription="Tăng số phòng" android:text="+"/>
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -110,10 +168,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGuestMinus"
                     style="@style/Widget.GreenSteps.OutlinedButton"
-                    android:layout_width="44dp"
-                    android:layout_height="40dp"
-                    android:minHeight="40dp"
-                    android:padding="0dp"
+                    android:layout_width="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:padding="0dp" android:minWidth="48dp" android:paddingLeft="0dp" android:paddingRight="0dp"
                     android:text="@string/ui_btn_guest_minus" />
 
                 <TextView
@@ -130,10 +188,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGuestPlus"
                     style="@style/Widget.GreenSteps.OutlinedButton"
-                    android:layout_width="44dp"
-                    android:layout_height="40dp"
-                    android:minHeight="40dp"
-                    android:padding="0dp"
+                    android:layout_width="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:padding="0dp" android:minWidth="48dp" android:paddingLeft="0dp" android:paddingRight="0dp"
                     android:text="@string/ui_btn_guest_plus" />
             </LinearLayout>
 
@@ -167,10 +225,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnApplyVoucher"
                     style="@style/Widget.GreenSteps.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="wrap_content" android:paddingHorizontal="12dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:minHeight="44dp"
+                    android:minHeight="48dp"
                     android:text="@string/ui_btn_apply_voucher" />
             </LinearLayout>
 

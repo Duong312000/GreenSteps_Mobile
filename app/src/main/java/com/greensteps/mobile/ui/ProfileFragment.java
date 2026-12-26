@@ -34,6 +34,10 @@ public class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private SessionManager sessionManager;
     private boolean renderedMember;
+    private AuthModels.UserDto currentProfile;
+    private final androidx.activity.result.ActivityResultLauncher<String> avatarPicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+                    uri -> { if (uri != null && isAdded()) chooseAvatar(uri); });
 
     @Nullable
     @Override
@@ -79,6 +83,14 @@ public class ProfileFragment extends Fragment {
             binding.tvProfileEmail.setText(sessionManager.getUserEmail());
             binding.btnEditProfile.setVisibility(View.VISIBLE);
             binding.btnEditProfile.setOnClickListener(v -> openEditProfileDialog());
+            binding.profileAvatar.setOnClickListener(v -> {
+                if (currentProfile == null) {
+                    Toast.makeText(requireContext(), "Đang tải hồ sơ. Vui lòng thử lại.", Toast.LENGTH_SHORT).show();
+                    refreshProfile();
+                    return;
+                }
+                avatarPicker.launch("image/*");
+            });
             binding.btnAuthOrLogout.setText("Đăng xuất");
             binding.btnAuthOrLogout.setOnClickListener(v -> {
                 ApiClient.get(requireContext()).logout().enqueue(new Callback<>() {
@@ -98,6 +110,13 @@ public class ProfileFragment extends Fragment {
         binding.rowWallet.setOnClickListener(v -> requireLoginOrOpen(WalletActivity.class));
         binding.rowFavorites.setOnClickListener(v -> requireLoginOrOpen(FavoritesActivity.class));
         binding.rowVouchers.setOnClickListener(v -> requireLoginOrOpen(VouchersActivity.class));
+        android.content.SharedPreferences display = requireContext().getSharedPreferences("display", android.content.Context.MODE_PRIVATE);
+        binding.ambientSwitch.setChecked(display.getBoolean("ambient", true));
+        binding.ambientSwitch.setOnCheckedChangeListener((control, enabled) -> {
+            display.edit().putBoolean("ambient", enabled).apply();
+            binding.profileCover.refreshMotion();
+        });
+        binding.btnTravelPreferences.setOnClickListener(v -> showTravelPreferences());
         binding.rowLookup.setOnClickListener(v -> startActivity(new Intent(requireContext(), BookingLookupActivity.class)));
         binding.rowSecurity.setOnClickListener(v -> requireLoginOrOpen(AccountSecurityActivity.class));
         binding.rowHelpCenter.setOnClickListener(v -> startActivity(new Intent(requireContext(), HelpCenterActivity.class)));
@@ -126,6 +145,14 @@ public class ProfileFragment extends Fragment {
         binding.weeklyChallenge.setOnClickListener(v -> host.showChallenge());
         if (sessionManager.isLoggedIn()) { loadWalletBalance(); refreshChallenge(); refreshPassport(); }
         java.util.List<com.greensteps.mobile.data.model.CatalogItem> list = host.recentItems();
+        boolean showIdeas = list.isEmpty() && !sessionManager.isLoggedIn();
+        binding.guestIdeas.setVisibility(showIdeas ? View.VISIBLE : View.GONE);
+        if (!sessionManager.isLoggedIn()) {
+            com.bumptech.glide.Glide.with(this).load(R.drawable.gs_dalat).centerCrop().into(binding.guestPhoto0);
+            com.bumptech.glide.Glide.with(this).load(R.drawable.gs_hoian).centerCrop().into(binding.guestPhoto1);
+            binding.guestCity0.setOnClickListener(v -> startActivity(new Intent(host, GlobalSearchActivity.class).putExtra("query","Đà Lạt")));
+            binding.guestCity1.setOnClickListener(v -> startActivity(new Intent(host, GlobalSearchActivity.class).putExtra("query","Hội An")));
+        }
         binding.recentSection.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
         if (list.isEmpty()) return;
         CatalogAdapter cards = new CatalogAdapter((item, photo) -> {
@@ -140,6 +167,7 @@ public class ProfileFragment extends Fragment {
             host.clearRecent();
             cards.submitList(null);
             binding.recentSection.setVisibility(View.GONE);
+            if (!sessionManager.isLoggedIn()) binding.guestIdeas.setVisibility(View.VISIBLE);
         });
     }
 
@@ -220,26 +248,60 @@ public class ProfileFragment extends Fragment {
         com.greensteps.mobile.databinding.BottomSheetEditProfileBinding sb =
                 com.greensteps.mobile.databinding.BottomSheetEditProfileBinding.inflate(getLayoutInflater());
         sheet.setContentView(sb.getRoot());
-        sb.etEditName.setText(sessionManager.getUserName());
+        AuthModels.UserDto original = currentProfile;
+        if (original == null) {
+            Toast.makeText(requireContext(), "Cần tải hồ sơ trước khi chỉnh sửa.", Toast.LENGTH_SHORT).show();
+            refreshProfile();
+            return;
+        }
+        sb.etEditName.setText(original.fullname);
+        sb.etEditPhone.setText(original.phone);
+        sb.etEditAddress.setText(original.address);
+        String[] dob = { original.dob == null ? "" : original.dob.substring(0, Math.min(10, original.dob.length())) };
+        String[] gender = { original.gender };
+        sb.btnEditDob.setText(dob[0].isEmpty() ? "Chọn ngày sinh" : "Ngày sinh: " + dob[0]);
+        sb.btnEditGender.setText("Giới tính: " + FormatUtils.safeText(gender[0], "Chưa chọn"));
+        sb.btnEditDob.setOnClickListener(v -> {
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            try { String[] date = dob[0].split("-"); now.set(Integer.parseInt(date[0]), Integer.parseInt(date[1])-1, Integer.parseInt(date[2])); } catch (Exception ignored) {}
+            android.app.DatePickerDialog picker = new android.app.DatePickerDialog(requireContext(), (dp,y,m,d) -> {
+                dob[0] = String.format(java.util.Locale.US,"%04d-%02d-%02d",y,m+1,d);
+                sb.btnEditDob.setText("Ngày sinh: " + dob[0]);
+            }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH));
+            picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+            picker.show();
+        });
+        sb.btnEditGender.setOnClickListener(v -> {
+            String[] choices = {"Nữ","Nam","Khác"};
+            new AlertDialog.Builder(requireContext()).setTitle("Giới tính")
+                    .setItems(choices,(d,i)->{gender[0]=choices[i]; sb.btnEditGender.setText("Giới tính: "+choices[i]);}).show();
+        });
 
         sb.btnSaveProfileSheet.setOnClickListener(v -> {
             String name = sb.etEditName.getText() == null ? "" : sb.etEditName.getText().toString().trim();
             String phone = sb.etEditPhone.getText() == null ? "" : sb.etEditPhone.getText().toString().trim();
             if (name.isEmpty()) return;
             sb.btnSaveProfileSheet.setEnabled(false);
-            ApiClient.get(requireContext()).updateProfile(new CustomerModels.UpdateProfileRequest(name, phone))
+            CustomerModels.UpdateProfileRequest request = new CustomerModels.UpdateProfileRequest(name, phone);
+            request.dob = dob[0];
+            request.gender = gender[0];
+            request.address = sb.etEditAddress.getText() == null ? "" : sb.etEditAddress.getText().toString().trim();
+            ApiClient.get(requireContext()).updateProfile(request)
                     .enqueue(new Callback<>() {
                         @Override
                         public void onResponse(@NonNull Call<AuthModels.ProfileResponse> call,
                                                @NonNull Response<AuthModels.ProfileResponse> response) {
-                            sheet.dismiss();
                             if (getContext() == null) return;
-                            if (response.isSuccessful()) {
+                            sb.btnSaveProfileSheet.setEnabled(true);
+                            if (response.isSuccessful() && response.body() != null && response.body().success) {
+                                sheet.dismiss();
+                                currentProfile = response.body().user;
+                                refreshProfile();
                                 sessionManager.saveSession(sessionManager.getToken(),
                                         sessionManager.getUserId(), name, sessionManager.getUserEmail());
                                 if (binding != null) binding.tvProfileName.setText(name);
                                 Toast.makeText(requireContext(), "Đã cập nhật hồ sơ!", Toast.LENGTH_SHORT).show();
-                            }
+                            } else Toast.makeText(requireContext(), "Không lưu được hồ sơ.", Toast.LENGTH_SHORT).show();
                         }
 
                         @Override
@@ -259,6 +321,13 @@ public class ProfileFragment extends Fragment {
                                    @NonNull Response<AuthModels.ProfileResponse> response) {
                 if (binding == null || !response.isSuccessful() || response.body() == null || response.body().user == null) return;
                 AuthModels.UserDto u = response.body().user;
+                currentProfile = u;
+                if (u.avatarUrl != null && !u.avatarUrl.trim().isEmpty()) {
+                    binding.profileAvatar.setPadding(0,0,0,0);
+                    com.bumptech.glide.Glide.with(ProfileFragment.this)
+                        .load(com.greensteps.mobile.config.AppConfig.resolveImageUrl(u.avatarUrl))
+                        .circleCrop().placeholder(R.drawable.ic_nav_profile).into(binding.profileAvatar);
+                }
                 String name = u.fullname != null && !u.fullname.isEmpty() ? u.fullname : sessionManager.getUserName();
                 String email = u.email != null ? u.email : sessionManager.getUserEmail();
                 sessionManager.saveSession(sessionManager.getToken(), u.id != null ? u.id : sessionManager.getUserId(), name, email);
@@ -270,6 +339,119 @@ public class ProfileFragment extends Fragment {
             public void onFailure(@NonNull Call<AuthModels.ProfileResponse> call, @NonNull Throwable t) { if (binding != null) binding.tvProfileEmail.setText("Đang dùng hồ sơ đã lưu"); }
         });
     }
+
+    private void showTravelPreferences() {
+        String uid = sessionManager.isLoggedIn() ? sessionManager.getUserId() : "guest";
+        android.content.SharedPreferences prefs = requireContext().getSharedPreferences("travel_preferences_"+uid, android.content.Context.MODE_PRIVATE);
+        String[] labels = {"Phong cách", "Ngân sách", "Bạn đồng hành", "Nơi lưu trú", "Nhịp độ", "Yêu cầu riêng"};
+        String[] keys = {"travelStyle","budget","companion","accommodation","pace","mustHave"};
+        String[][] options = {
+            {"Trekking","Camping","Du lịch thiên nhiên","Food tour","Nghỉ dưỡng","Khám phá văn hóa"},
+            {"Dưới 3 triệu","3 - 5 triệu","5 - 10 triệu","Trên 10 triệu"},
+            {"Đi một mình","Đi cùng bạn bè","Đi cùng gia đình","Đi cùng người yêu","Đi theo nhóm công ty"},
+            {"Homestay","Campsite","Resort xanh","Khách sạn trung tâm","Pet-friendly","Gần tuyến trekking"},
+            {"Chậm rãi","Vừa phải","Nhiều hoạt động","Linh hoạt theo thời tiết"}
+        };
+        String[] rows = new String[labels.length];
+        for (int i=0;i<labels.length;i++) {
+            String value=prefs.getString(keys[i],"");
+            rows[i]=labels[i]+": "+(value.isEmpty()?"Chưa chọn":value.replace("|",", "));
+        }
+        new AlertDialog.Builder(requireContext()).setTitle("Sở thích du lịch")
+            .setItems(rows,(dialog,index)->{
+                if (index==5) {
+                    EditText input = new EditText(requireContext());
+                    input.setHint("Ví dụ: ăn chay, tránh say xe");
+                    input.setText(prefs.getString(keys[index],""));
+                    new AlertDialog.Builder(requireContext()).setTitle(labels[index]).setView(input)
+                        .setNegativeButton("Hủy",null).setPositiveButton("Lưu",(d,w)->{
+                            prefs.edit().putString(keys[index],input.getText().toString().trim()).apply(); showTravelPreferences();
+                        }).show(); return;
+                }
+                String[] choices = options[index];
+                if (index==0 || index==3) {
+                    boolean[] checked=new boolean[choices.length];
+                    java.util.List<String> old=java.util.Arrays.asList(prefs.getString(keys[index],"").split("\\|"));
+                    for(int i=0;i<choices.length;i++) checked[i]=old.contains(choices[i]);
+                    new AlertDialog.Builder(requireContext()).setTitle(labels[index])
+                        .setMultiChoiceItems(choices, checked, (d,i,on)->checked[i]=on)
+                        .setPositiveButton("Lưu",(d,w)->{
+                            java.util.List<String> selected=new java.util.ArrayList<>();
+                            for(int i=0;i<choices.length;i++) if(checked[i]) selected.add(choices[i]);
+                            prefs.edit().putString(keys[index],String.join("|",selected)).apply(); showTravelPreferences();
+                        }).setNegativeButton("Hủy",null).show();
+                } else {
+                    new AlertDialog.Builder(requireContext()).setTitle(labels[index]).setItems(choices,(d,i)->{
+                        prefs.edit().putString(keys[index],choices[i]).apply(); showTravelPreferences();
+                    }).setNegativeButton("Hủy",null).show();
+                }
+            }).setPositiveButton("Xong",null).setNeutralButton("Lưu trên máy",null).show();
+    }
+
+    private void chooseAvatar(android.net.Uri uri) {
+        // Preview a small square crop; upload only after the member explicitly taps Save.
+        try {
+            android.graphics.Bitmap bitmap;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                bitmap = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(requireContext().getContentResolver(), uri),
+                    (decoder, info, source) -> {
+                        int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                        if (max > 1024) decoder.setTargetSampleSize(Math.max(1,max/1024));
+                        decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+            } else {
+                try (java.io.InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
+                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                    options.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeStream(in,null,options);
+                    options.inSampleSize = Math.max(1,Math.max(options.outWidth,options.outHeight)/1024);
+                    options.inJustDecodeBounds = false;
+                    try (java.io.InputStream data = requireContext().getContentResolver().openInputStream(uri)) {
+                        bitmap = android.graphics.BitmapFactory.decodeStream(data,null,options);
+                    }
+                }
+            }
+            if (bitmap == null) throw new IllegalArgumentException("Invalid image");
+            android.graphics.Bitmap square = android.media.ThumbnailUtils.extractThumbnail(bitmap,250,250);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            square.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,out);
+            android.widget.ImageView preview = new android.widget.ImageView(requireContext());
+            preview.setImageBitmap(square); preview.setAdjustViewBounds(true);
+            new AlertDialog.Builder(requireContext()).setTitle("Đổi ảnh đại diện").setView(preview)
+                .setNegativeButton("Hủy",null).setPositiveButton("Lưu",(d,w)->uploadAvatar(
+                    "data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))).show();
+        } catch(Exception e) { Toast.makeText(requireContext(),"Không đọc được ảnh.",Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void uploadAvatar(String encoded) {
+        AuthModels.UserDto existing = currentProfile;
+        if (existing == null || !sessionManager.isLoggedIn()) return;
+        ApiClient.get(requireContext()).uploadBase64(new com.greensteps.mobile.data.model.FullApiModels.UploadBase64Request(encoded,"avatar"))
+            .enqueue(new Callback<>() {
+                @Override public void onResponse(@NonNull Call<com.greensteps.mobile.data.model.FullApiModels.UploadBase64Response> c,
+                    @NonNull Response<com.greensteps.mobile.data.model.FullApiModels.UploadBase64Response> r) {
+                    if (!isAdded() || !sessionManager.isLoggedIn() || !java.util.Objects.equals(existing.id,sessionManager.getUserId())) return;
+                    if (!r.isSuccessful() || r.body()==null || !r.body().success || r.body().url==null) { avatarError(); return; }
+                    CustomerModels.UpdateProfileRequest request = new CustomerModels.UpdateProfileRequest(existing.fullname,existing.phone);
+                    request.dob=existing.dob;
+                    request.gender=existing.gender;
+                    request.address=existing.address;
+                    request.avatarUrl=r.body().url;
+                    ApiClient.get(requireContext()).updateProfile(request).enqueue(new Callback<>() {
+                        @Override public void onResponse(@NonNull Call<AuthModels.ProfileResponse> c, @NonNull Response<AuthModels.ProfileResponse> response) {
+                            if (!isAdded()) return;
+                            if (response.isSuccessful() && response.body()!=null && response.body().success) refreshProfile();
+                            else avatarError();
+                        }
+                        @Override public void onFailure(@NonNull Call<AuthModels.ProfileResponse> c,@NonNull Throwable t){ avatarError(); }
+                    });
+                }
+                @Override public void onFailure(@NonNull Call<com.greensteps.mobile.data.model.FullApiModels.UploadBase64Response> c,@NonNull Throwable t){ avatarError(); }
+            });
+    }
+
+    private void avatarError(){ if(isAdded()) Toast.makeText(requireContext(),"Không lưu được ảnh đại diện.",Toast.LENGTH_SHORT).show(); }
 
     private boolean balanceHidden() {
         return requireContext().getSharedPreferences("display", android.content.Context.MODE_PRIVATE)

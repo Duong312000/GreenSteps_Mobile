@@ -34,8 +34,23 @@ final class ReservationFields {
 
     static void photo(ImageView image, String url) {
         if (url == null || url.trim().isEmpty()) return;
+        if (url.equals(image.getTag())) return;
+        image.setTag(url);
         image.setVisibility(android.view.View.VISIBLE);
-        Glide.with(image).load(url).centerCrop().into(image);
+        Glide.with(image.getContext()).load(url).centerCrop()
+                .placeholder(com.greensteps.mobile.R.drawable.gs_contours)
+                .transition(Motion.photoFade())
+                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    @Override public boolean onLoadFailed(com.bumptech.glide.load.engine.GlideException error, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
+                        image.setVisibility(android.view.View.GONE);
+                        image.setTag(null);
+                        return true;
+                    }
+                    @Override public boolean onResourceReady(android.graphics.drawable.Drawable drawable, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            com.bumptech.glide.load.DataSource source, boolean first) { return false; }
+                }).into(image);
         PhotoViewer.attach(image, url);
     }
 }

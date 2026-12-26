@@ -42,7 +42,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvBookingsEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:text="@string/ui_tv_bookings_empty"

@@ -14,6 +14,10 @@ public final class BookingModels {
         public String customerPhone;
         public String customerEmail;
         public String voucherCode;
+        public String roomId;
+        public Integer roomCount;
+        public String checkOutDate;
+        public String flashSaleId;
 
         public CreateBookingRequest(String type, String targetId, String bookingDate, int guests,
                                     String paymentMethod, String customerName, String customerPhone, String customerEmail) {
@@ -138,6 +142,7 @@ public final class BookingModels {
     }
 
     public static class BasicResponse {
+        public String itineraryId;
         public Boolean saved;
         public boolean success;
         public String message;

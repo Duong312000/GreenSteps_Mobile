@@ -35,7 +35,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/ui_tv_post_author"
                 android:textColor="@color/gs_text_primary"
                 android:textSize="15sp"
@@ -55,13 +55,13 @@
 
         <TextView
             android:id="@+id/tvPostDestPill"
-            android:layout_width="wrap_content"
+            android:gravity="center" android:maxWidth="118dp" android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_badge_gstc"
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
+            android:paddingVertical="7dp"
             android:text="@string/ui_cong_dong"
             android:textColor="@color/gs_primary"
             android:textSize="11sp" />
@@ -133,9 +133,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPostDetail"
             style="@style/Widget.GreenSteps.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
-            android:minHeight="34dp"
+            android:minHeight="48dp"
             android:text="@string/ui_btn_post_detail"
             android:textSize="12sp" />
     </LinearLayout>

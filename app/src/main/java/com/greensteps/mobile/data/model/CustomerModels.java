@@ -39,6 +39,11 @@ public final class CustomerModels {
     }
 
     public static class ReviewItem {
+        public static class Author {
+            public String fullname;
+        }
+        public Author user;
+        public String text;
         public String id;
         @SerializedName("user_name")
         public String userName;
@@ -47,10 +52,14 @@ public final class CustomerModels {
         public Integer rating;
         public String comment;
         public String content;
-        @SerializedName("created_at")
+        @SerializedName(value="createdAt", alternate={"created_at"})
         public String createdAt;
+        public int likesCount;
+        public boolean verified;
+        public List<ReviewItem> replies;
 
         public String getAuthor() {
+            if (user != null && user.fullname != null && !user.fullname.trim().isEmpty()) return user.fullname.trim();
             if (fullname != null && !fullname.isEmpty()) return fullname;
             if (userName != null && !userName.isEmpty()) return userName;
             if (username != null && !username.isEmpty()) return username;
@@ -58,6 +67,7 @@ public final class CustomerModels {
         }
 
         public String getBody() {
+            if (text != null && !text.trim().isEmpty()) return text.trim();
             if (comment != null && !comment.isEmpty()) return comment;
             if (content != null && !content.isEmpty()) return content;
             return "";
@@ -68,7 +78,8 @@ public final class CustomerModels {
         public String tourId;
         public String serviceId;
         public int rating;
-        public String comment;
+        @SerializedName("text") public String comment;
+        public String parentCommentId;
 
         public PostReviewRequest(String tourId, String serviceId, int rating, String comment) {
             this.tourId = tourId;
@@ -185,14 +196,19 @@ public final class CustomerModels {
             return "";
         }
 
+        public java.util.ArrayList<String> photoUrls() {
+            java.util.LinkedHashSet<String> urls = new java.util.LinkedHashSet<>();
+            if (image != null) urls.add(com.greensteps.mobile.config.AppConfig.resolveImageUrl(image));
+            if (images != null) for (String raw : images)
+                if (raw != null) urls.add(com.greensteps.mobile.config.AppConfig.resolveImageUrl(raw));
+            urls.remove("");
+            urls.remove(null);
+            return new java.util.ArrayList<>(urls);
+        }
+
         public String getDisplayImage() {
-            if (image != null && !image.trim().isEmpty()) {
-                return com.greensteps.mobile.config.AppConfig.resolveImageUrl(image);
-            }
-            if (images != null && !images.isEmpty() && images.get(0) != null) {
-                return com.greensteps.mobile.config.AppConfig.resolveImageUrl(images.get(0));
-            }
-            return "";
+            List<String> urls = photoUrls();
+            return urls.isEmpty() ? "" : urls.get(0);
         }
 
         public int getLikesCount() {
@@ -233,6 +249,15 @@ public final class CustomerModels {
         public final String text;
         public final String image;
         public String challengeId;
+        public String postType, videoUrl, itineraryId, tripName, location;
+        public List<String> images, hashtags;
+        public Boolean allowClone, allowCollab;
+        public void setMedia(String type, List<String> imageUrls, String video) {
+            if (!java.util.Arrays.asList("post","question","reel").contains(type)) throw new IllegalArgumentException("Post type");
+            if (imageUrls == null || imageUrls.size() > 8) throw new IllegalArgumentException("Image count");
+            if ("reel".equals(type) != (video != null && video.startsWith("https://"))) throw new IllegalArgumentException("Video");
+            this.postType=type; this.images=new java.util.ArrayList<>(new java.util.LinkedHashSet<>(imageUrls)); this.videoUrl=video;
+        }
         public CreatePostRequest(String title, String content) { this(title, content, null); }
         public CreatePostRequest(String title, String content, String image) {
             this.text = title == null || title.trim().isEmpty() ? content : title.trim() + "\n" + content;
@@ -240,6 +265,18 @@ public final class CustomerModels {
         }
     }
 
+    public static class UpdateCommunityPostRequest {
+        public final String text, location;
+        public final List<String> hashtags;
+        // Intentionally omit images/video if not edited, preserving original attachments.
+        public UpdateCommunityPostRequest(String text, String location, List<String> hashtags) {
+            if (text == null || text.trim().isEmpty() || text.trim().length() > 5000) throw new IllegalArgumentException("Post text");
+            this.text = text.trim();
+            this.location = location == null ? "" : location.trim();
+            if (this.location.length() > 160) throw new IllegalArgumentException("Location");
+            this.hashtags = hashtags == null ? java.util.Collections.emptyList() : hashtags;
+        }
+    }
     public static class WalletTransactionItem {
         public String id;
         public String type;
@@ -262,6 +299,19 @@ public final class CustomerModels {
     }
 
     public static class CreateItineraryRequest {
+        public String id = "iti_" + java.util.UUID.randomUUID();
+        public String source;
+        public String startDate, endDate;
+        public List<List<ItineraryModels.Stop>> daysData;
+
+        public void attachPlan(ItineraryModels.Plan plan) {
+            if (!plan.usable()) throw new IllegalArgumentException("Invalid itinerary");
+            id = null; // For AI drafts the backend assigns the identifier.
+            source = "ai";
+            daysData = plan.days;
+            startDate = plan.startDate;
+            endDate = plan.endDate;
+        }
         @SerializedName("name") public String title;
         public String destination;
         public String days;
@@ -276,6 +326,10 @@ public final class CustomerModels {
     }
 
     public static class UpdateProfileRequest {
+        public String dob;
+        public String gender;
+        public String address;
+        public String avatarUrl;
         public String fullname;
         public String phone;
 

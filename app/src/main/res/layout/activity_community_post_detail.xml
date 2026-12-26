@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp">
@@ -32,11 +32,16 @@
             android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManagePost"
+            style="@style/Widget.GreenSteps.OutlinedButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:text="Quản lý" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnReportPost"
             style="@style/Widget.GreenSteps.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
-            android:minHeight="36dp"
+            android:minHeight="48dp"
             android:text="@string/ui_btn_report_post" />
     </LinearLayout>
 
@@ -72,7 +77,14 @@
                 android:textSize="14sp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/postTags" android:textSize="13sp" android:textColor="@color/gs_primary" android:layout_marginTop="6dp" />
             <ImageView android:id="@+id/postPhoto" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true" android:maxHeight="420dp" android:background="@drawable/gs_paper" android:clipToOutline="true" android:layout_marginTop="12dp" android:visibility="gone" android:contentDescription="@null"/>
+            <TextView android:id="@+id/photoCount" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+                android:textStyle="bold" android:textColor="@color/gs_primary" android:visibility="gone"/>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPostVideo" style="@style/Widget.GreenSteps.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:text="Xem video" android:visibility="gone" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -159,10 +171,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSendComment"
             style="@style/Widget.GreenSteps.PrimaryButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:minHeight="44dp"
+            android:minHeight="48dp"
             android:text="@string/ui_btn_send_chat" />
     </LinearLayout>
 </LinearLayout>

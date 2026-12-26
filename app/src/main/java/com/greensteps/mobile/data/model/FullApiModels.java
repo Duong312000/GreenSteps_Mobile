@@ -148,7 +148,9 @@ public final class FullApiModels {
         public Double lng;
         public Double rating;
         public String hours;
+        public List<String> weekdayText;
         public String img;
+        public JsonElement photos;
         public String destination;
 
         public String getDisplayName() {
@@ -205,12 +207,27 @@ public final class FullApiModels {
         public LatLngPoint(double lat, double lng) { this.lat = lat; this.lng = lng; }
     }
 
+    public static class RouteStep {
+        public String instruction;
+        public int meters;
+    }
+
     public static class RouteResponse {
+        public List<RouteStep> steps;
+        public String travelMode;
         public boolean success;
         public double distanceKm;
         public double durationMin;
+        public double distanceMeters;
+        public double durationSeconds;
+        public String encodedPolyline;
+        @SerializedName(value = "distanceText", alternate = {"distance"})
         public String distanceText;
+        @SerializedName(value = "durationText", alternate = {"duration"})
         public String durationText;
+
+        public double kilometers() { return distanceMeters > 0 ? distanceMeters / 1000.0 : distanceKm; }
+        public double minutes() { return durationSeconds > 0 ? durationSeconds / 60.0 : durationMin; }
         public List<LatLngPoint> geometry;
         public List<LatLngPoint> coordinates;
         public List<LatLngPoint> path;
@@ -218,12 +235,38 @@ public final class FullApiModels {
         public List<LatLngPoint> getBestPath() {
             if (geometry != null && !geometry.isEmpty()) return geometry;
             if (coordinates != null && !coordinates.isEmpty()) return coordinates;
-            return path;
+            if (path != null && !path.isEmpty()) return path;
+            if (encodedPolyline == null || encodedPolyline.isEmpty()) return null;
+            java.util.ArrayList<LatLngPoint> decoded = new java.util.ArrayList<>();
+            // Google E5 stores signed coordinate deltas in alternating latitude/longitude groups.
+            int lat = 0, lng = 0, bits = 0, shift = 0;
+            boolean latitude = true;
+            for (int i = 0; i < encodedPolyline.length(); i++) {
+                int chunk = encodedPolyline.charAt(i) - 63;
+                if (chunk < 0 || chunk > 63 || shift > 25) return null;
+                bits |= (chunk & 31) << shift;
+                if ((chunk & 32) != 0) { shift += 5; continue; }
+                int delta = (bits >>> 1) ^ -(bits & 1);
+                if (latitude) {
+                    lat += delta;
+                    if (Math.abs(lat) > 9000000) return null;
+                } else {
+                    lng += delta;
+                    if (Math.abs(lng) > 18000000) return null;
+                    decoded.add(new LatLngPoint(lat / 100000.0, lng / 100000.0));
+                }
+                latitude = !latitude;
+                shift = bits = 0;
+            }
+            if (!latitude || shift != 0 || decoded.size() < 2) return null;
+            return path = decoded;
         }
     }
 
     // --- M06: Transport ---
     public static class TransportVehicle {
+        public List<String> images;
+        public Integer capacity;
         public String id;
         public String name;
         public String brand;
@@ -244,15 +287,21 @@ public final class FullApiModels {
     }
 
     public static class TransportItem {
+        public Boolean available;
+        public TransportQuote quote;
+        public Double price_per_person;
+        public Integer available_seats;
+        public List<TransportStop> stops;
+        public String rental_conditions;
         public String id;
         @SerializedName("_id")
         public String mongoId;
         public String title;
         public String name;
-        public String route;
+        public com.google.gson.JsonElement route;
         public String origin;
         public String destination;
-        public String departureTime;
+        @SerializedName(value="departure_time", alternate={"departureTime"}) public String departureTime;
         public String vehicleType;
         @SerializedName("pickup_location")
         public String pickupLocation;
@@ -281,12 +330,20 @@ public final class FullApiModels {
             if (title != null && !title.isEmpty()) return title;
             if (name != null && !name.isEmpty()) return name;
             if (vehicle != null && vehicle.name != null && !vehicle.name.isEmpty()) return vehicle.name;
-            if (route != null && !route.isEmpty()) return route;
+            if (route != null && route.isJsonPrimitive()) return route.getAsString();
+            if (route != null && route.isJsonObject()) {
+                com.google.gson.JsonObject r = route.getAsJsonObject();
+                if (r.has("origin") && r.has("destination") && r.get("origin").isJsonPrimitive() && r.get("destination").isJsonPrimitive()) return r.get("origin").getAsString() + " → " + r.get("destination").getAsString();
+            }
             return "Phương tiện xanh";
         }
 
         public String getDisplaySubtitle() {
-            if (route != null && !route.isEmpty()) return route;
+            if (route != null && route.isJsonPrimitive()) return route.getAsString();
+            if (route != null && route.isJsonObject()) {
+                com.google.gson.JsonObject r = route.getAsJsonObject();
+                if (r.has("origin") && r.has("destination") && r.get("origin").isJsonPrimitive() && r.get("destination").isJsonPrimitive()) return r.get("origin").getAsString() + " → " + r.get("destination").getAsString();
+            }
             if (pickupLocation != null && !pickupLocation.isEmpty()) return pickupLocation;
             if (destination != null && !destination.isEmpty()) return destination;
             if (vehicle != null && vehicle.type != null) return vehicle.type;
@@ -298,12 +355,14 @@ public final class FullApiModels {
             if ((raw == null || raw.trim().isEmpty()) && imageUrl != null) raw = imageUrl;
             if ((raw == null || raw.trim().isEmpty()) && vehicle != null) {
                 raw = (vehicle.image != null && !vehicle.image.isEmpty()) ? vehicle.image : vehicle.imageUrl;
+                if ((raw == null || raw.isEmpty()) && vehicle.images != null && !vehicle.images.isEmpty()) raw = vehicle.images.get(0);
             }
             return com.greensteps.mobile.config.AppConfig.resolveImageUrl(raw);
         }
 
         public double getPriceValue() {
             if (price != null && price > 0) return price;
+            if (price_per_person != null) return price_per_person;
             if (pricePerDay != null && pricePerDay > 0) return pricePerDay;
             if (cost != null && cost > 0) return cost;
             return pricePerHour != null ? pricePerHour : 0;
@@ -317,25 +376,36 @@ public final class FullApiModels {
         public List<TransportItem> data;
     }
 
+    public static class TransportQuote { public Double total_price,deposit; public String rental_start,rental_end; }
+
+    public static class TransportStop {
+        public String id, name, address, estimated_time;
+        public Integer order;
+        public Boolean allow_pickup, allow_dropoff;
+    }
+
+    public static class TransportDetailResponse {
+        public TransportItem data;
+    }
+
     public static class TransportBookingRequest {
-        public String kind; // "trip" or "rental"
-        public String targetId;
-        public String date;
-        public int seats;
-        public TransportBookingRequest(String kind, String targetId, String date, int seats) {
-            this.kind = kind;
-            this.targetId = targetId;
-            this.date = date;
-            this.seats = seats;
-        }
+        public String rental_id, rental_start, rental_end;
+        public String trip_id, pickup_stop_id, dropoff_stop_id;
+        public Integer passenger_count;
+    }
+
+    public static class TransportBookingResult {
+        public TransportBookingItem data;
     }
 
     public static class TransportBookingItem {
-        public String id;
-        public String title;
-        public String status;
-        public String date;
-        public Double amount;
+        @SerializedName(value="_id", alternate={"id"}) public String id;
+        @SerializedName(value="booking_code", alternate={"title"}) public String title;
+        @SerializedName(value="booking_status", alternate={"status"}) public String status;
+        @SerializedName(value="service_start", alternate={"date"}) public String date;
+        @SerializedName(value="total_price", alternate={"amount"}) public Double amount;
+        public boolean can_cancel;
+        public TransportVehicle vehicle;
     }
 
     public static class TransportBookingsResponse {
@@ -346,6 +416,8 @@ public final class FullApiModels {
 
     // --- M07: Local Food ---
     public static class FoodPlaceItem {
+        public Boolean bookingEnabled;
+        public Integer capacity;
         public String id;
         public String name;
         public String title;
@@ -401,23 +473,31 @@ public final class FullApiModels {
         public FoodPlaceItem place;
     }
 
+    public static class FoodReservationResult {
+        public String id, status;
+    }
+
     public static class FoodReservationRequest {
+        public String fullname, phone;
         public String date;
         public String time;
         public int guests;
-        public String note;
-        public FoodReservationRequest(String date, String time, int guests, String note) {
+        public FoodReservationRequest(String date, String time, int guests, String fullname, String phone) {
             this.date = date;
             this.time = time;
             this.guests = guests;
-            this.note = note;
+            this.fullname = fullname;
+            this.phone = phone;
         }
     }
 
     // --- M09: Schedule Editor & AI ---
     public static class ItineraryDetailResponse {
+        @com.google.gson.annotations.SerializedName("start_date") public String startDate;
+        @com.google.gson.annotations.SerializedName("end_date") public String endDate;
         public String status;
         public boolean success;
+        @SerializedName(value="imageUrl",alternate={"image_url","image"}) public String imageUrl;
         public String id;
         public String title;
         public String name;
@@ -436,6 +516,9 @@ public final class FullApiModels {
     }
 
     public static class SaveItineraryRequest {
+        @com.google.gson.annotations.SerializedName("start_date") public String startDate;
+        @com.google.gson.annotations.SerializedName("end_date") public String endDate;
+        @SerializedName(value="imageUrl",alternate={"image_url","image"}) public String imageUrl;
         public String id;
         public String name;
         public String destination;
@@ -480,6 +563,10 @@ public final class FullApiModels {
         public String targetId;
         public String bookingDate;
         public int guests;
+        public String roomId;
+        public Integer roomCount;
+        public String checkOutDate;
+        public String flashSaleId;
         public QuoteRequest(String type, String targetId, String bookingDate, int guests) {
             this.type = type;
             this.targetId = targetId;

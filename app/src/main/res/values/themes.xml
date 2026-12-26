@@ -10,6 +10,8 @@
         <item name="colorOnPrimary">@color/gs_on_primary</item>
         <item name="colorSecondaryContainer">@color/gs_selected</item>
         <item name="colorSecondary">@color/gs_accent_emerald</item>
+        <item name="colorSurfaceContainerHigh">@color/gs_bg_primary</item>
+        <item name="colorSurfaceContainer">@color/gs_bg_canvas</item>
         <item name="colorSurface">@color/gs_bg_primary</item>
         <item name="android:colorBackground">@color/gs_bg_canvas</item>
         <item name="android:statusBarColor">@color/gs_bg_primary</item>
@@ -95,5 +97,28 @@
     </style>
     <style name="TravelTabActive" parent="TravelTab">
         <item name="fontFamily">@font/be_vietnam_pro_bold</item>
+    </style>
+    <style name="ShapeAppearance.GreenSteps.CatalogPhoto" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="TravelArch" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">38%</item>
+        <item name="cornerSizeTopRight">38%</item>
+        <item name="cornerSizeBottomLeft">12dp</item>
+        <item name="cornerSizeBottomRight">12dp</item>
+    </style>
+    <style name="TravelShortcut" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/gs_text_primary</item>
+        <item name="android:stateListAnimator">@animator/gs_press</item>
     </style>
 </resources>

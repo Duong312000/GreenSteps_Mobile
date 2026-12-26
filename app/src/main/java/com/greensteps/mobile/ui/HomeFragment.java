@@ -83,6 +83,28 @@ public class HomeFragment extends Fragment {
             applyCategoryAndSearch(binding.etSearch.getText().toString());
         });
         String[] options = {"Mặc định", "Giá thấp trước", "Giá cao trước", "Đánh giá cao"};
+        View.OnClickListener clearBudget = v -> {
+            budget = 0;
+            binding.budget.setText(R.string.cover_budget);
+            applyCategoryAndSearch(binding.etSearch.getText().toString());
+        };
+        View.OnClickListener clearSort = v -> {
+            sortMode = 0;
+            binding.sortCatalog.setText(R.string.ui_sort_catalog);
+            applyCategoryAndSearch(binding.etSearch.getText().toString());
+        };
+        binding.removeBudget.setOnClickListener(clearBudget);
+        binding.removeBudget.setOnCloseIconClickListener(clearBudget);
+        binding.removeSort.setOnClickListener(clearSort);
+        binding.removeSort.setOnCloseIconClickListener(clearSort);
+        binding.refine.setOnClickListener(v -> {
+            boolean opening = binding.filterBar.getVisibility() != View.VISIBLE;
+            if (Motion.enabled()) android.transition.TransitionManager.beginDelayedTransition(
+                    (android.view.ViewGroup) binding.filterBar.getParent(),
+                    new android.transition.AutoTransition().setDuration(125));
+            binding.filterBar.setVisibility(opening ? View.VISIBLE : View.GONE);
+            updateFilterSummary();
+        });
         binding.sortCatalog.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Sắp xếp trải nghiệm")
                 .setSingleChoiceItems(options, sortMode, (dialog, which) -> {
@@ -100,9 +122,9 @@ public class HomeFragment extends Fragment {
         binding.btnNotifications.setOnClickListener(v -> startActivity(new Intent(requireContext(), NotificationsActivity.class)));
 
         binding.chipTransport.setOnClickListener(v -> startActivity(new Intent(requireContext(), TransportActivity.class)));
-        binding.chipFood.setOnClickListener(v -> startActivity(new Intent(requireContext(), LocalFoodActivity.class)));
+        binding.chipFood.setOnClickListener(v -> mapPicker.launch(new Intent(requireContext(), LocalFoodActivity.class).putExtra("destination", selectedDestination())));
         binding.chipPromo.setOnClickListener(v -> startActivity(new Intent(requireContext(), PromotionsActivity.class)));
-        binding.chipMap.setOnClickListener(v -> startActivity(new Intent(requireContext(), InteractiveMapActivity.class)));
+        binding.chipMap.setOnClickListener(v -> mapPicker.launch(new Intent(requireContext(), InteractiveMapActivity.class)));
 
         binding.btnHomeOpenAi.setOnClickListener(v -> ((MainActivity) requireActivity()).showPlanner());
 
@@ -164,20 +186,46 @@ public class HomeFragment extends Fragment {
 
     private final int[] covers = {R.drawable.gs_coast, R.drawable.gs_hoian, R.drawable.gs_dalat, R.drawable.gs_danang};
     private final String[] places = {"Phú Yên", "Hội An", "Đà Lạt", "Đà Nẵng"};
+    private static final long COVER_DURATION = 7200L;
+    private boolean pausedCover;
+    private boolean coverOutside;
+    private final android.view.ViewTreeObserver.OnWindowFocusChangeListener coverFocus = focused -> {
+        if (binding != null) scheduleRotation();
+    };
+
+    private boolean canRotate() {
+        return binding != null && isResumed() && !isHidden() && !pausedCover && !coverOutside
+                && binding.heroPhoto.hasWindowFocus() && binding.etSearch.length() == 0
+                && binding.heroPhoto.getScrollState() == androidx.viewpager2.widget.ViewPager2.SCROLL_STATE_IDLE
+                && Motion.ambientAllowed(binding.heroPhoto);
+    }
+
     private final Runnable rotateHighlight = () -> {
-        if (binding == null || !isResumed() || isHidden() || binding.etSearch.length() > 0) return;
+        if (!canRotate()) return;
         int page = (binding.heroPhoto.getCurrentItem() + 1) % covers.length;
         binding.heroPhoto.setCurrentItem(page, page != 0);
     };
 
-    private void scheduleRotation() {
+    private void setCoverMotion(boolean active) {
         binding.heroPhoto.removeCallbacks(rotateHighlight);
-        android.view.accessibility.AccessibilityManager access =
-                requireContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
-        if (isResumed() && !isHidden() && binding.etSearch.length() == 0 && !access.isTouchExplorationEnabled()
-                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled())) {
-            binding.heroPhoto.postDelayed(rotateHighlight, 5000);
+        binding.coverTrack.countdown(active ? COVER_DURATION : 0);
+        if (active) binding.heroPhoto.postDelayed(rotateHighlight, COVER_DURATION);
+        var pages = (androidx.recyclerview.widget.RecyclerView) binding.heroPhoto.getChildAt(0);
+        for (int i = 0; i < pages.getChildCount(); i++) {
+            var child = pages.getChildAt(i);
+            if (child instanceof LivingPhoto)
+                ((LivingPhoto)child).setActive(active && pages.getChildAdapterPosition(child) == binding.heroPhoto.getCurrentItem());
         }
+    }
+
+    private void scheduleRotation() {
+        boolean available = Motion.ambientAllowed(binding.heroPhoto) && binding.etSearch.length() == 0;
+        binding.heroCaption.setEnabled(available);
+        binding.heroCaption.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,available
+                ? (pausedCover ? R.drawable.ic_cover_play : R.drawable.ic_cover_pause) : 0,0);
+        binding.heroCaption.setContentDescription(binding.heroCaption.getText() + (available
+                ? (pausedCover ? ", tiếp tục chuyển ảnh" : ", tạm dừng chuyển ảnh") : ""));
+        setCoverMotion(canRotate());
     }
 
     @Override public void onResume() {
@@ -188,13 +236,25 @@ public class HomeFragment extends Fragment {
     }
 
     @Override public void onPause() {
-        binding.heroPhoto.removeCallbacks(rotateHighlight);
+        setCoverMotion(false);
         stopPulse();
         super.onPause();
     }
 
     private void openSearch(String query) {
         startActivity(new Intent(requireContext(), GlobalSearchActivity.class).putExtra("query", query));
+    }
+
+    private void updateFilterSummary() {
+        boolean open = binding.filterBar.getVisibility() == View.VISIBLE;
+        binding.refine.setText(open ? "Thu gọn" : "Bộ lọc");
+        binding.activeFilters.setVisibility(!open && (budget != 0 || sortMode != 0) ? View.VISIBLE : View.GONE);
+        binding.removeBudget.setVisibility(budget != 0 ? View.VISIBLE : View.GONE);
+        binding.removeSort.setVisibility(sortMode != 0 ? View.VISIBLE : View.GONE);
+        binding.removeBudget.setText(binding.budget.getText().toString().replace(" ▾", ""));
+        binding.removeSort.setText(binding.sortCatalog.getText().toString().replace(" ↓", ""));
+        binding.removeBudget.setCloseIconContentDescription("Bỏ mức giá");
+        binding.removeSort.setCloseIconContentDescription("Bỏ sắp xếp");
     }
 
     private void clearFilters() {
@@ -212,13 +272,13 @@ public class HomeFragment extends Fragment {
                 .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
         if (java.util.Arrays.asList(destinationNames).contains(name)) selectedPlace = name;
         binding.etSearch.setText(name);
-        binding.heroPhoto.removeCallbacks(rotateHighlight);
+        setCoverMotion(false);
         binding.homeScroll.post(() -> {
             if (binding == null) return;
             android.graphics.Rect target = new android.graphics.Rect();
-            binding.filterBar.getDrawingRect(target);
-            binding.homeScroll.offsetDescendantRectToMyCoords(binding.filterBar, target);
-            binding.homeScroll.smoothScrollTo(0, Math.max(0, target.top - binding.chipGroupFilter.getHeight()));
+            binding.chipGroupFilter.getDrawingRect(target);
+            binding.homeScroll.offsetDescendantRectToMyCoords(binding.chipGroupFilter, target);
+            binding.homeScroll.smoothScrollTo(0, Math.max(0, target.top - 8));
         });
     }
 
@@ -234,22 +294,47 @@ public class HomeFragment extends Fragment {
         binding.exploreCover.setContentDescription("Khám phá " + places[position]);
     }
 
+    private final androidx.activity.result.ActivityResultLauncher<Intent> mapPicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null && getActivity() instanceof MainActivity) {
+                    String foodCity = result.getData().getStringExtra("foodCity");
+                    String name = result.getData().getStringExtra("destination");
+                    if (foodCity != null) ((MainActivity) getActivity()).showFoodPlanner(foodCity, name, result.getData().getStringExtra("chosenPlace"));
+                    else ((MainActivity) getActivity()).showPlanner(name);
+                }
+            });
+
     private void setupHighlights() {
+        coverOutside = false;
         updateCover(0);
         binding.coverTrack.show(0, covers.length);
-        if (Motion.enabled()) binding.homeScroll.setOnScrollChangeListener(
-                (androidx.core.widget.NestedScrollView.OnScrollChangeListener) (view, x, y, oldX, oldY) ->
-                    binding.heroPhoto.setTranslationY(Math.min(y, binding.heroPhoto.getHeight()) * .22f));
+        binding.heroCaption.setOnClickListener(v -> {
+            pausedCover = !pausedCover;
+            scheduleRotation();
+        });
+        binding.heroPhoto.getViewTreeObserver().addOnWindowFocusChangeListener(coverFocus);
+        binding.homeScroll.setOnScrollChangeListener(
+                (androidx.core.widget.NestedScrollView.OnScrollChangeListener) (view, x, y, oldX, oldY) -> {
+                    int height = binding.heroPhoto.getHeight();
+                    if (Motion.enabled()) binding.heroPhoto.setTranslationY(Math.min(y, height) * .22f);
+                    boolean outside = height > 0 && y >= height;
+                    if (outside != coverOutside) {
+                        coverOutside = outside;
+                        scheduleRotation();
+                    }
+                });
         binding.exploreCover.setOnClickListener(v -> selectPlace(places[binding.heroPhoto.getCurrentItem()]));
         binding.heroPhoto.setOffscreenPageLimit(1);
         if (Motion.enabled()) binding.heroPhoto.setPageTransformer((page, offset) -> {
-            float scale = 1f + .09f * Math.min(1f, Math.abs(offset));
+            // Keep each page inside its own bounds at rest.
+            float scale = 1f + .055f * (float) Math.sin(Math.PI * Math.min(1f, Math.abs(offset)));
+            page.setPivotX(offset > 0 ? 0f : page.getWidth());
             page.setScaleX(scale);
             page.setScaleY(scale);
         });
         binding.heroPhoto.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
             @NonNull @Override public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-                android.widget.ImageView image = new android.widget.ImageView(parent.getContext());
+                android.widget.ImageView image = new LivingPhoto(parent.getContext());
                 image.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
                 image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
                 return new androidx.recyclerview.widget.RecyclerView.ViewHolder(image) {};
@@ -257,6 +342,7 @@ public class HomeFragment extends Fragment {
 
             @Override public void onBindViewHolder(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
                 android.widget.ImageView image = (android.widget.ImageView) holder.itemView;
+                ((LivingPhoto)image).setActive(canRotate() && position == binding.heroPhoto.getCurrentItem());
                 image.setContentDescription("Xem trải nghiệm tại " + places[position]);
                 image.setOnClickListener(v -> selectPlace(places[position]));
                 image.setBackgroundColor(0xff124637);
@@ -277,7 +363,7 @@ public class HomeFragment extends Fragment {
             @Override public void onPageScrollStateChanged(int state) {
                 if (binding == null) return;
                 if (state == 0) scheduleRotation();
-                else binding.heroPhoto.removeCallbacks(rotateHighlight);
+                else setCoverMotion(false);
             }
         });
     }
@@ -496,12 +582,15 @@ public class HomeFragment extends Fragment {
                 ? "Không có dịch vụ phù hợp trong mục này."
                 : "Không tìm thấy kết quả cho \"" + keyword + "\".";
         boolean filters = !k.isEmpty() || budget != 0 || sortMode != 0;
+        updateFilterSummary();
         binding.resetFilters.setVisibility(filters ? View.VISIBLE : View.GONE);
         String title = showingTours ? "Tour xanh" : selectedServiceType == null ? "Dịch vụ" : "Lưu trú";
         if (!k.isEmpty()) title = keyword.trim();
         binding.resultTitle.setText(getString(R.string.results_count, title, filtered.size()));
         binding.expandSearch.setVisibility(!k.isEmpty() && !filtered.isEmpty() ? View.VISIBLE : View.GONE);
-        binding.planPlace.setVisibility(selectedDestination() != null ? View.VISIBLE : View.GONE);
+        String tripPlace = selectedDestination();
+        binding.planPlace.setVisibility(tripPlace != null ? View.VISIBLE : View.GONE);
+        if (tripPlace != null) binding.planPlace.setText("Lên lịch đi " + tripPlace + " cùng AI");
         if (budget != 0 && filtered.isEmpty()) emptyMsg = "Không có kết quả trong mức giá này.";
         binding.btnRetry.setText(!k.isEmpty() ? R.string.expand_search : budget != 0 ? R.string.clear_filters : R.string.action_retry);
         binding.btnRetry.setOnClickListener(v -> {
@@ -529,7 +618,8 @@ public class HomeFragment extends Fragment {
         catalogGeneration++;
         if (pendingCatalog != null) pendingCatalog.cancel();
         stopPulse();
-        binding.heroPhoto.removeCallbacks(rotateHighlight);
+        binding.heroPhoto.getViewTreeObserver().removeOnWindowFocusChangeListener(coverFocus);
+        setCoverMotion(false);
         binding.homeScroll.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener) null);
         super.onDestroyView();
         binding = null;

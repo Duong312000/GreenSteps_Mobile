@@ -8,7 +8,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp">
@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="@string/ui_chi_tiet_quan_amp_dat_ban"
+            android:text="Thông tin quán"
             android:textColor="@color/gs_text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -85,10 +85,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/ui_dat_ban_trai_nghiem_am_thuc"
+                android:id="@+id/bookingTitle" android:textStyle="bold" android:text="Thông tin đặt bàn"
                 android:textColor="@color/gs_text_primary"
                 android:textSize="15sp" />
 
+            <LinearLayout android:id="@+id/arrivalFields" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:visibility="gone">
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
@@ -124,11 +126,17 @@
                     android:text="@string/ui_et_food_time" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            </LinearLayout>
+            <LinearLayout android:id="@+id/guestFields" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:layout_marginTop="10dp">
+                <TextView android:id="@+id/lessGuests" android:layout_width="48dp" android:layout_height="48dp"
+                    android:text="−" android:textSize="22sp" android:gravity="center" android:background="@drawable/gs_mist"
+                    android:textColor="@color/gs_primary" android:contentDescription="Bớt một khách"/>
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="10dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+
                 android:hint="@string/ui_so_luong_khach"
                 app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
                 app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
@@ -139,10 +147,20 @@
                     android:id="@+id/etFoodGuests"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="number"
+                    android:inputType="number" android:gravity="center"
                     android:text="@string/ui_et_food_guests" />
             </com.google.android.material.textfield.TextInputLayout>
 
+                <TextView android:id="@+id/moreGuests" android:layout_width="48dp" android:layout_height="48dp"
+                    android:text="+" android:textSize="22sp" android:gravity="center" android:background="@drawable/gs_mist"
+                    android:textColor="@color/gs_primary" android:contentDescription="Thêm một khách"/>
+            </LinearLayout>
+            <TextView android:id="@+id/mealPrice" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:textColor="@color/gs_primary" android:textStyle="bold"
+                android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+            <TextView android:id="@+id/bookingHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:background="@drawable/gs_mist" android:padding="14dp"
+                android:textColor="@color/gs_text_primary" android:textSize="14sp"/>
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReserveFood"
                 style="@style/Widget.GreenSteps.PrimaryButton"

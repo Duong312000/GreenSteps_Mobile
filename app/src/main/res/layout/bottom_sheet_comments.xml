@@ -5,11 +5,15 @@
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/ui_binh_luan" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/gs_text_primary"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/detail" android:minHeight="48dp" android:gravity="center" android:textColor="@color/gs_primary" android:text="@string/ui_btn_post_detail"/>
     </LinearLayout>
-    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="260dp" android:fillViewport="true">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/comments" android:textColor="@color/gs_text_primary" android:text="@string/ui_tv_comments_block" android:lineSpacingExtra="3dp" android:textSize="15sp" android:paddingVertical="8dp"/>
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:id="@+id/threadScroll" android:layout_height="128dp" android:fillViewport="true">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/comments" android:gravity="center" android:textColor="@color/gs_text_primary" android:text="@string/ui_tv_comments_block" android:lineSpacingExtra="3dp" android:textSize="15sp" android:paddingVertical="8dp"/>
     </androidx.core.widget.NestedScrollView>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+    <com.google.android.material.button.MaterialButton android:id="@+id/signIn"
+        style="@style/Widget.GreenSteps.PrimaryButton" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="52dp" android:visibility="gone"
+        android:text="Đăng nhập để bình luận"/>
+    <LinearLayout android:id="@+id/composer" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <EditText android:id="@+id/input" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:maxLines="3" android:inputType="textCapSentences|textMultiLine" android:background="@drawable/gs_mist" android:padding="12dp" android:hint="@string/ui_et_comment_input_hint" android:textSize="15sp" android:textColor="@color/gs_text_primary"/>
-        <com.google.android.material.button.MaterialButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/send" android:layout_marginStart="8dp" style="@style/Widget.GreenSteps.PrimaryButton" android:minHeight="48dp" android:text="@string/ui_btn_send_chat"/>
+        <com.google.android.material.button.MaterialButton android:layout_width="wrap_content" android:paddingHorizontal="12dp" android:layout_height="wrap_content" android:id="@+id/send" android:layout_marginStart="8dp" style="@style/Widget.GreenSteps.PrimaryButton" android:minHeight="48dp" android:text="@string/ui_btn_send_chat"/>
     </LinearLayout>
 </LinearLayout>

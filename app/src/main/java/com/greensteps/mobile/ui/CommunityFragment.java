@@ -31,6 +31,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class CommunityFragment extends Fragment {
+    private final java.util.Set<String> expandedPosts = new java.util.HashSet<>();
 
     private FragmentCommunityBinding binding;
     private final List<CustomerModels.CommunityPost> items = new ArrayList<>();
@@ -91,6 +92,10 @@ public class CommunityFragment extends Fragment {
 
             @Override
             public void onBindViewHolder(@NonNull VH holder, int position) {
+                holder.b.tvPostDestPill.setVisibility(View.VISIBLE);
+                holder.b.tvPostDestPill.setOnClickListener(null);
+                holder.b.tvPostDestPill.setClickable(false);
+                holder.b.tvPostDestPill.setContentDescription(null);
                 holder.b.expandPost.setVisibility(View.GONE);
                 holder.b.openTrip.setVisibility(View.GONE);
                 holder.b.tvPostContent.setMaxLines(5);
@@ -144,16 +149,28 @@ public class CommunityFragment extends Fragment {
                     });
                     if (post.text == null && !post.fetching) {
                         post.fetching = true;
-                        SavedPostLoader.resolve(holder.itemView.getContext(), post, items,
-                                index -> { if (binding != null && tabMode == 1) adapter.notifyItemChanged(index); });
+                        SavedPostLoader.resolve(holder.itemView.getContext(), post, allPosts,
+                                index -> {
+                                    if (binding == null || tabMode != 1) return;
+                                    int visible = items.indexOf(post);
+                                    if (visible >= 0) {
+                                        items.set(visible, allPosts.get(index));
+                                        adapter.notifyItemChanged(visible);
+                                    }
+                                });
                     }
                     return;
                 }
                 holder.b.tvPostAuthor.setText(post.getAuthorName());
                 String timeText = FormatUtils.safeText(post.time, FormatUtils.safeText(post.createdAt, "Gần đây"));
-                String locText = FormatUtils.safeText(post.dest, FormatUtils.safeText(post.location, "Việt Nam"));
+                String locText = FormatUtils.safeText(post.dest, FormatUtils.safeText(post.location, "")).trim();
                 holder.b.tvPostMeta.setText(displayTime(timeText));
-                holder.b.tvPostDestPill.setText(locText);
+                if (locText.isEmpty()) holder.b.tvPostDestPill.setVisibility(View.GONE);
+                else {
+                    holder.b.tvPostDestPill.setText(locText + "  ↗");
+                    holder.b.tvPostDestPill.setContentDescription("Khám phá " + locText);
+                    holder.b.tvPostDestPill.setOnClickListener(v -> openPlace(locText,post.getDisplayImage()));
+                }
                 String body = post.getDisplayText();
                 java.util.regex.Matcher trip = java.util.regex.Pattern.compile("https?://[^/ ]+/schedule/([a-zA-Z0-9_-]+)[^\\s]*").matcher(body);
                 if (trip.find()) {
@@ -161,20 +178,33 @@ public class CommunityFragment extends Fragment {
                     holder.b.openTrip.setVisibility(View.VISIBLE);
                     holder.b.openTrip.setOnClickListener(v -> startActivity(new Intent(requireContext(), ScheduleEditorActivity.class)
                             .putExtra("id", tripId).putExtra("title", post.tripName)));
-                    body = body.substring(0, trip.start()).replaceFirst("(?i)xem và tham gia:\\s*$", "").trim()
+                    body = body.substring(0, trip.start()).replaceFirst("(?i)xem và tham gia(?: tại)?:\\s*$", "").trim()
                             + body.substring(trip.end());
                 }
+                boolean expanded = post.id != null && expandedPosts.contains(post.id);
+                holder.b.tvPostContent.setMaxLines(expanded ? Integer.MAX_VALUE : 5);
+                holder.b.expandPost.setText(expanded ? "Thu gọn" : getString(R.string.expand_post));
                 holder.b.tvPostContent.setText(body);
                 holder.b.tvPostContent.post(() -> {
                     int index = holder.getBindingAdapterPosition();
                     if (binding == null || tabMode == 2 || index < 0 || index >= items.size() || items.get(index) != post) return;
                     android.text.Layout lines = holder.b.tvPostContent.getLayout();
                     boolean cut = lines != null && lines.getLineCount() > 0 && lines.getEllipsisCount(lines.getLineCount()-1) > 0;
-                    holder.b.expandPost.setVisibility(cut ? View.VISIBLE : View.GONE);
+                    holder.b.expandPost.setVisibility(expanded || cut ? View.VISIBLE : View.GONE);
                 });
                 holder.b.expandPost.setOnClickListener(v -> {
-                    holder.b.tvPostContent.setMaxLines(Integer.MAX_VALUE);
-                    v.setVisibility(View.GONE);
+                    boolean open = holder.b.tvPostContent.getMaxLines() == 5;
+                    if (post.id != null) {
+                        if (open) expandedPosts.add(post.id);
+                        else expandedPosts.remove(post.id);
+                    }
+                    holder.b.tvPostContent.setMaxLines(open ? Integer.MAX_VALUE : 5);
+                    holder.b.expandPost.setText(open ? "Thu gọn" : getString(R.string.expand_post));
+                    if (!open) {
+                        int at = holder.getBindingAdapterPosition();
+                        if (at >= 0 && binding.rvCommFeed.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager)
+                            ((androidx.recyclerview.widget.LinearLayoutManager) binding.rvCommFeed.getLayoutManager()).scrollToPositionWithOffset(at,0);
+                    }
                 });
 
                 String tags = post.getHashtagsText();
@@ -183,6 +213,14 @@ public class CommunityFragment extends Fragment {
                 } else {
                     holder.b.tvPostHashtags.setVisibility(View.VISIBLE);
                     holder.b.tvPostHashtags.setText(tags);
+                    holder.b.tvPostHashtags.setOnClickListener(v -> {
+                        var options = PostTopics.of(post).values().toArray(new String[0]);
+                        if (options.length == 1) applyTopic(options[0], true);
+                        else new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("Lọc theo chủ đề").setItems(options, (d,i) -> {
+                                    if (binding != null && tabMode != 2) applyTopic(options[i], true);
+                                }).show();
+                    });
                 }
 
                 String avatarUrl = post.getAvatarUrl();
@@ -193,7 +231,8 @@ public class CommunityFragment extends Fragment {
                         .circleCrop()
                         .into(holder.b.ivPostAvatar);
 
-                String photoUrl = post.getDisplayImage();
+                List<String> photos = post.photoUrls();
+                String photoUrl = photos.isEmpty() ? "" : photos.get(0);
                 if (photoUrl.isEmpty()) {
                     holder.b.ivPostPhoto.setVisibility(View.GONE);
                 } else {
@@ -204,14 +243,11 @@ public class CommunityFragment extends Fragment {
                             .error(R.color.gs_surface_subtle)
                             .fitCenter()
                             .transition(Motion.photoFade()).into(holder.b.ivPostPhoto);
-                    PhotoViewer.attach(holder.b.ivPostPhoto, photoUrl);
-                    if (post.images != null) {
+                    PhotoViewer.attach(holder.b.ivPostPhoto, photos, 0);
+                    if (photos.size() > 1) {
                         float scale = getResources().getDisplayMetrics().density;
-                        java.util.Set<String> seen = new java.util.HashSet<>();
-                        seen.add(photoUrl);
-                        for (String raw : post.images) {
-                            String url = com.greensteps.mobile.config.AppConfig.resolveImageUrl(raw);
-                            if (url.isEmpty() || !seen.add(url)) continue;
+                        for (int index = 1; index < photos.size(); index++) {
+                            String url = photos.get(index);
                             android.widget.ImageView tile = new android.widget.ImageView(holder.itemView.getContext());
                             int size = Math.round(104 * scale);
                             android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(size,size);
@@ -219,14 +255,10 @@ public class CommunityFragment extends Fragment {
                             holder.b.extraPhotos.addView(tile, params);
                             tile.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
                             Glide.with(holder.itemView).load(url).centerCrop().error(R.drawable.bg_image_placeholder).into(tile);
-                            PhotoViewer.attach(tile,url);
+                            PhotoViewer.attach(tile,photos,index);
                         }
-                        if (seen.size() > 1) {
-                            holder.b.album.setVisibility(View.VISIBLE);
-                            holder.b.album.scrollTo(0,0);
-                            for (int j = 0; j < holder.b.extraPhotos.getChildCount(); j++)
-                                holder.b.extraPhotos.getChildAt(j).setContentDescription(getString(R.string.photo_number,j+2,seen.size()));
-                        }
+                        holder.b.album.setVisibility(View.VISIBLE);
+                        holder.b.album.scrollTo(0,0);
                     }
                 }
 
@@ -238,7 +270,7 @@ public class CommunityFragment extends Fragment {
                 holder.b.actionComment.setOnClickListener(v -> quickComments(post));
                 holder.b.actionShare.setOnClickListener(v -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");
-                    send.putExtra(Intent.EXTRA_TEXT, post.getAuthorName() + "\n" + post.getDisplayText());
+                    send.putExtra(Intent.EXTRA_TEXT, post.getAuthorName() + "\n" + post.getDisplayText() + "\nhttps://greensteps-livid.vercel.app/community#" + android.net.Uri.encode(post.id == null ? "" : post.id));
                     startActivity(Intent.createChooser(send, "Chia sẻ bài viết"));
                 });
                 holder.itemView.setOnClickListener(v -> openDetail(post));
@@ -264,6 +296,9 @@ public class CommunityFragment extends Fragment {
             } else {
                 tabMode = 2;
             }
+            allPosts.clear();
+            topic = null;
+            binding.activeTopic.setVisibility(View.GONE);
             items.clear();
             challenge = null;
             adapter.notifyDataSetChanged();
@@ -271,6 +306,7 @@ public class CommunityFragment extends Fragment {
             reloadActiveTab();
         });
 
+        binding.activeTopic.setOnClickListener(v -> applyTopic(null, true));
         binding.topics.setOnClickListener(v -> loadTrendingHashtags());
         loadPosts(false);
     }
@@ -304,10 +340,26 @@ public class CommunityFragment extends Fragment {
     private final androidx.activity.result.ActivityResultLauncher<Intent> detailLauncher =
             registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
                 Intent data = result.getData();
-                if (data == null) return;
-                updateLike(data.getStringExtra("postId"), data.getBooleanExtra("liked", false));
-                if (binding != null && data.getBooleanExtra("refresh", false)) reloadActiveTab();
+                applyDetailChanges(data);
             });
+
+    private void applyDetailChanges(Intent data) {
+        if (data == null) return;
+        String id = data.getStringExtra("postId");
+        if (id == null || tabMode == 2) return;
+        if (data.getBooleanExtra("postEdited",false) || data.getBooleanExtra("postDeleted",false)) { reloadActiveTab(); return; }
+        Boolean saved = data.getBooleanExtra("saveConfirmed", false) ? data.getBooleanExtra("saved", false) : null;
+        int index = FeedChange.apply(allPosts,items,id,data.getIntExtra("commentsAdded",0),saved,tabMode == 1);
+        if (index >= 0 && binding != null && tabMode == 1 && Boolean.FALSE.equals(saved)) {
+            adapter.notifyItemRemoved(index);
+            if (topic != null) binding.activeTopic.setText(topic + "  ·  " + items.size() + " bài     ×  Bỏ lọc");
+            if (items.isEmpty()) {
+                binding.tvCommEmpty.setText(topic == null ? "Bạn chưa lưu bài viết nào." : "Chưa có bài thuộc chủ đề này.");
+                binding.tvCommEmpty.setVisibility(View.VISIBLE);
+            }
+        }
+        updateLike(id, data.getBooleanExtra("liked", false));
+    }
 
     private void updateLike(String id, boolean active) {
         boolean changed = active ? liked.add(id) : liked.remove(id);
@@ -352,17 +404,83 @@ public class CommunityFragment extends Fragment {
     private final Map<String,String> drafts = new java.util.HashMap<>();
     private com.google.android.material.bottomsheet.BottomSheetDialog commentsSheet;
 
+    private Runnable updateComposer;
+
+    @Override public void onResume() {
+        super.onResume();
+        if (updateComposer != null) updateComposer.run();
+    }
+
+    private com.google.android.material.bottomsheet.BottomSheetDialog placeSheet;
+    private final androidx.activity.result.ActivityResultLauncher<Intent> placePicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (data == null || result.getResultCode() != android.app.Activity.RESULT_OK || !(getActivity() instanceof MainActivity)) return;
+                String place = data.getStringExtra("destination");
+                if (place == null || place.trim().isEmpty()) return;
+                String city = data.getStringExtra("foodCity");
+                MainActivity main = (MainActivity) getActivity();
+                String fromPost = data.getStringExtra("postCity");
+                if (fromPost != null && !ExploreFilters.normalize(fromPost).equals(ExploreFilters.normalize(place)))
+                    main.showStopPlanner(fromPost,place,data.getStringExtra("chosenPlace"));
+                else if (city == null) main.showPlanner(place);
+                else main.showFoodPlanner(city,place,data.getStringExtra("chosenPlace"));
+            });
+
+    private void openPlace(String place, String image) {
+        var sheet = new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
+        placeSheet = sheet;
+        var ui = com.greensteps.mobile.databinding.SheetPostPlaceBinding.inflate(getLayoutInflater());
+        sheet.setContentView(ui.getRoot());
+        ui.placeName.setText(place);
+        int asset = switch (ExploreFilters.normalize(place)) {
+            case "da lat" -> R.drawable.gs_dalat;
+            case "hoi an" -> R.drawable.gs_hoian;
+            case "da nang" -> R.drawable.gs_danang;
+            case "phu yen" -> R.drawable.gs_coast;
+            default -> 0;
+        };
+        if (asset != 0) ui.scenery.setImageResource(asset);
+        else Glide.with(this).load(image).placeholder(R.drawable.gs_horizon).error(R.drawable.gs_horizon).into(ui.scenery);
+        ui.plan.setOnClickListener(v -> {
+            sheet.dismiss();
+            ((MainActivity)requireActivity()).showPlanner(place);
+        });
+        ui.map.setOnClickListener(v -> {
+            sheet.dismiss();
+            placePicker.launch(new Intent(requireContext(),InteractiveMapActivity.class).putExtra("placeSearch",place).putExtra("postCity",place));
+        });
+        ui.food.setOnClickListener(v -> {
+            sheet.dismiss();
+            placePicker.launch(new Intent(requireContext(),LocalFoodActivity.class).putExtra("destination",place));
+        });
+        sheet.setOnDismissListener(d -> { if (placeSheet == sheet) placeSheet = null; });
+        sheet.show();
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+    }
+
     private void quickComments(CustomerModels.CommunityPost post) {
         if (post.id == null) return;
         var sheet = new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
         commentsSheet = sheet;
         var ui = com.greensteps.mobile.databinding.BottomSheetCommentsBinding.inflate(getLayoutInflater());
         sheet.setContentView(ui.getRoot());
+        updateComposer = () -> {
+            boolean member = new com.greensteps.mobile.data.local.SessionManager(requireContext()).isLoggedIn();
+            ui.composer.setVisibility(member ? View.VISIBLE : View.GONE);
+            ui.signIn.setVisibility(member ? View.GONE : View.VISIBLE);
+        };
+        updateComposer.run();
+        ui.signIn.setOnClickListener(v -> startActivity(new Intent(requireContext(), AuthActivity.class)));
         ui.input.setText(drafts.get(post.id));
         sheet.setOnDismissListener(d -> {
             if (ui.input.length() > 0) drafts.put(post.id,ui.input.getText().toString());
             else drafts.remove(post.id);
-            if (commentsSheet == sheet) commentsSheet = null;
+            if (commentsSheet == sheet) {
+                commentsSheet = null;
+                updateComposer = null;
+                commentVersion++;
+            }
         });
         ui.detail.setOnClickListener(v -> { sheet.dismiss(); openDetail(post); });
         ui.send.setOnClickListener(v -> {
@@ -413,6 +531,7 @@ public class CommunityFragment extends Fragment {
                 if (!r.isSuccessful() || r.body() == null) { retry(); return; }
                 android.text.SpannableStringBuilder body = new android.text.SpannableStringBuilder();
                 for (var item : r.body()) {
+                    if (item == null) continue;
                     int start = body.length();
                     body.append(item.displayAuthor());
                     body.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start,body.length(),33);
@@ -421,7 +540,22 @@ public class CommunityFragment extends Fragment {
                         body.append("\n").append(String.valueOf(item.replies.size())).append(" phản hồi trong chi tiết");
                     body.append("\n\n");
                 }
-                ui.comments.setText(body.length() == 0 ? "Chưa có bình luận. Bạn muốn chia sẻ gì?" : body);
+                boolean empty = body.length() == 0;
+                var params = ui.threadScroll.getLayoutParams();
+                params.height = Math.round((empty ? 128 : 260) * getResources().getDisplayMetrics().density);
+                ui.threadScroll.setLayoutParams(params);
+                ui.comments.setGravity(empty ? android.view.Gravity.CENTER : android.view.Gravity.START);
+                if (empty) {
+                    var icon = androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.ic_feed_comment);
+                    if (icon != null) {
+                        int size = Math.round(30 * getResources().getDisplayMetrics().density);
+                        icon.mutate().setTint(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.gs_primary));
+                        icon.setBounds(0, 0, size, size);
+                        ui.comments.setCompoundDrawables(null, icon, null, null);
+                        ui.comments.setCompoundDrawablePadding(size / 3);
+                    }
+                } else ui.comments.setCompoundDrawables(null, null, null, null);
+                ui.comments.setText(empty ? "Chưa có bình luận nào" : body);
             }
             @Override public void onFailure(@NonNull Call<List<FullApiModels.CommentItem>> c, @NonNull Throwable t) { retry(); }
             private void retry() {
@@ -436,7 +570,8 @@ public class CommunityFragment extends Fragment {
         if (pendingLikes.contains(post.id)) return;
         Intent i = new Intent(requireContext(), CommunityPostDetailActivity.class);
         i.putExtra("postId", post.id);
-        i.putExtra("photo", post.getDisplayImage());
+        i.putExtra("postType",post.postType);
+        i.putStringArrayListExtra("photos", post.photoUrls());
         i.putExtra("saved", post.isSaved || tabMode == 1);
         i.putExtra("avatar", post.getAvatarUrl());
         i.putExtra("tags", post.getHashtagsText());
@@ -448,40 +583,71 @@ public class CommunityFragment extends Fragment {
         detailLauncher.launch(i);
     }
 
-    private void loadTrendingHashtags() {
-        ApiClient.get(requireContext()).getTrendingHashtags().enqueue(new Callback<>() {
-            @Override
-            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
-                                   @NonNull Response<List<Map<String, Object>>> response) {
-                if (binding == null) return;
-                List<String> tags = new ArrayList<>();
-                if (response.isSuccessful() && response.body() != null) {
-                    for (Map<String, Object> item : response.body()) {
-                        if (item.get("tag") != null) tags.add("#" + item.get("tag").toString().replace("#", ""));
-                    }
-                }
-                if (tags.isEmpty()) {
-                    android.widget.Toast.makeText(requireContext(),"Chưa có chủ đề nổi bật.",android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Chủ đề nổi bật")
-                        .setItems(tags.toArray(new String[0]), (d,i) -> {
-                            String tag = tags.get(i);
-                            int index = 0;
-                            for (CustomerModels.CommunityPost item : items) {
-                                if (tabMode != 2 && (item.getHashtagsText() + " " + item.getDisplayText())
-                                        .toLowerCase(java.util.Locale.ROOT).contains(tag.toLowerCase(java.util.Locale.ROOT))) {
-                                    ((LinearLayoutManager) binding.rvCommFeed.getLayoutManager()).scrollToPositionWithOffset(index, 0);
-                                    return;
-                                }
-                                index++;
-                            }
-                            android.widget.Toast.makeText(requireContext(),"Không có bài thuộc chủ đề này trong danh sách.",android.widget.Toast.LENGTH_SHORT).show();
-                        }).show();
-            }
+    private final List<CustomerModels.CommunityPost> allPosts = new ArrayList<>();
+    private String topic;
 
-            @Override
-            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) { if (binding != null) android.widget.Toast.makeText(requireContext(),"Không tải được chủ đề.",android.widget.Toast.LENGTH_SHORT).show(); }
+    private void applyTopic(String selected, boolean scroll) {
+        boolean reveal = topic == null && selected != null;
+        topic = selected;
+        items.clear();
+        for (var post : allPosts)
+            if (selected == null || PostTopics.of(post).containsKey(PostTopics.key(selected))) items.add(post);
+        binding.activeTopic.setVisibility(selected == null ? View.GONE : View.VISIBLE);
+        if (reveal) Motion.rise(binding.activeTopic);
+        if (selected != null) {
+            binding.activeTopic.setText(selected + "  ·  " + items.size() + " bài     ×  Bỏ lọc");
+            binding.tvCommEmpty.setText("Chưa có bài thuộc chủ đề này.");
+        }
+        binding.tvCommEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        adapter.notifyDataSetChanged();
+        if (scroll) binding.rvCommFeed.scrollToPosition(0);
+    }
+
+    private void chooseTopic(List<Map<String,Object>> trending) {
+        var names = new java.util.LinkedHashMap<String,String>();
+        var counts = new java.util.HashMap<String,Integer>();
+        for (var post : allPosts) {
+            var tags = PostTopics.of(post);
+            names.putAll(tags);
+            for (String key : tags.keySet()) counts.merge(key, 1, Integer::sum);
+        }
+        var keys = new java.util.LinkedHashSet<String>();
+        if (trending != null) for (var row : trending) {
+            if (row == null || row.get("tag") == null) continue;
+            String key = PostTopics.key(row.get("tag").toString());
+            if (names.containsKey(key)) keys.add(key);
+        }
+        keys.addAll(names.keySet());
+        if (keys.isEmpty()) {
+            android.widget.Toast.makeText(requireContext(),"Chưa có chủ đề trong danh sách này.",android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        var tags = new ArrayList<>(keys);
+        if (tags.size() == 1) {
+            applyTopic(names.get(tags.get(0)), true);
+            return;
+        }
+        String[] labels = new String[tags.size()];
+        for (int i = 0; i < tags.size(); i++)
+            labels[i] = names.get(tags.get(i)) + "   ·   " + counts.get(tags.get(i)) + " bài";
+        int version = feedVersion;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Chủ đề trong bảng tin")
+                .setItems(labels, (d,i) -> {
+                    if (binding != null && version == feedVersion) applyTopic(names.get(tags.get(i)), true);
+                }).show();
+    }
+
+    private void loadTrendingHashtags() {
+        int version = feedVersion;
+        ApiClient.get(requireContext()).getTrendingHashtags().enqueue(new Callback<>() {
+            @Override public void onResponse(@NonNull Call<List<Map<String,Object>>> c,
+                    @NonNull Response<List<Map<String,Object>>> r) {
+                if (binding != null && version == feedVersion && isResumed()) chooseTopic(r.body());
+            }
+            @Override public void onFailure(@NonNull Call<List<Map<String,Object>>> c, @NonNull Throwable t) {
+                if (binding != null && version == feedVersion && isResumed()) chooseTopic(null);
+            }
         });
     }
 
@@ -502,14 +668,15 @@ public class CommunityFragment extends Fragment {
                 if (binding == null || version != feedVersion) return;
                 binding.swipeComm.setRefreshing(false);
                 binding.pbComm.setVisibility(View.GONE);
-                items.clear();
+                allPosts.clear();
                 if (response.isSuccessful() && response.body() != null) {
                     for (CustomerModels.CommunityPost entry : response.body()) {
                         if (entry == null || (entry.itemId != null && entry.type != null && !"post".equals(entry.type))) continue;
-                        items.add(entry);
+                        allPosts.add(entry);
                     }
                 }
-                adapter.notifyDataSetChanged();
+                applyTopic(response.isSuccessful() ? topic : null, false);
+                if (topic != null) return;
                 binding.tvCommEmpty.setText(response.isSuccessful()
                         ? (savedOnly ? "Bạn chưa lưu bài viết nào." : "Chưa có bài viết nào.")
                         : "Không tải được bài viết. Kéo xuống để thử lại.");
@@ -580,6 +747,8 @@ public class CommunityFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        feedVersion++;
+        if (placeSheet != null) placeSheet.dismiss();
         if (commentsSheet != null) commentsSheet.dismiss();
         super.onDestroyView();
         binding = null;

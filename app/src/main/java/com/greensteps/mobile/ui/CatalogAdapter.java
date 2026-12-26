@@ -107,6 +107,7 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
         CatalogItem item = items.get(position);
+        holder.boundKey = key(item);
         holder.binding.ivThumb.setTransitionName("catalog:" + key(item));
         bindHeart(holder, item);
         bindContent(holder, item);
@@ -165,6 +166,20 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
         });
     }
 
+    private final java.util.Set<String> animatedCards = new java.util.HashSet<>();
+
+    @Override public void onViewAttachedToWindow(@NonNull VH holder) {
+        super.onViewAttachedToWindow(holder);
+        if (holder.boundKey != null && animatedCards.add(holder.boundKey)) Motion.rise(holder.itemView);
+    }
+
+    @Override public void onViewDetachedFromWindow(@NonNull VH holder) {
+        holder.itemView.animate().cancel();
+        holder.itemView.setAlpha(1f);
+        holder.itemView.setTranslationY(0f);
+        super.onViewDetachedFromWindow(holder);
+    }
+
     @Override
     public int getItemCount() {
         return items.size();
@@ -172,6 +187,7 @@ public class CatalogAdapter extends RecyclerView.Adapter<CatalogAdapter.VH> {
 
     static class VH extends RecyclerView.ViewHolder {
         final ItemCatalogBinding binding;
+        String boundKey;
 
         VH(ItemCatalogBinding binding) {
             super(binding.getRoot());

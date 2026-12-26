@@ -42,6 +42,7 @@ public class NotificationsActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnReadAll.setOnClickListener(v -> markAllRead());
+        binding.btnClearAll.setOnClickListener(v -> confirmDelete(null));
 
         adapter = new RecyclerView.Adapter<>() {
             @NonNull
@@ -56,6 +57,7 @@ public class NotificationsActivity extends AppCompatActivity {
                 holder.b.tvNotifTitle.setText(FormatUtils.safeText(n.title, "Thông báo GreenSteps"));
                 holder.b.tvNotifBody.setText(FormatUtils.safeText(n.message, ""));
                 holder.b.tvNotifStatus.setText(n.read ? "Đã đọc" : "Chưa đọc");
+                holder.b.btnDeleteNotification.setOnClickListener(v -> confirmDelete(n));
                 holder.itemView.setOnClickListener(v -> {
                     if (!n.read && n.id != null) {
                         markOneRead(n);
@@ -102,12 +104,16 @@ public class NotificationsActivity extends AppCompatActivity {
         String uid = sessionManager.getUserId();
         if (uid == null || uid.isEmpty()) {
             binding.btnReadAll.setVisibility(View.GONE);
+            binding.btnClearAll.setVisibility(View.GONE);
+            items.clear();
+            adapter.notifyDataSetChanged();
             binding.tvNotifEmpty.setText("Đăng nhập để xem thông báo →");
             binding.tvNotifEmpty.setOnClickListener(v -> startActivity(new android.content.Intent(this, AuthActivity.class)));
             binding.tvNotifEmpty.setVisibility(View.VISIBLE);
             return;
         }
         binding.btnReadAll.setVisibility(View.VISIBLE);
+        binding.btnClearAll.setVisibility(View.VISIBLE);
         binding.tvNotifEmpty.setVisibility(View.GONE);
         binding.pbNotif.setVisibility(View.VISIBLE);
         ApiClient.get(this).getUserNotifications(uid).enqueue(new Callback<>() {
@@ -148,6 +154,36 @@ public class NotificationsActivity extends AppCompatActivity {
             @Override
             public void onFailure(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Throwable t) { android.widget.Toast.makeText(NotificationsActivity.this, "Không cập nhật được trạng thái đã đọc.", android.widget.Toast.LENGTH_SHORT).show(); }
         });
+    }
+
+    private void confirmDelete(FullApiModels.NotificationItem item) {
+        String uid = sessionManager.getUserId();
+        if (uid == null || uid.isEmpty() || (item == null && items.isEmpty())) return;
+        if (item != null && (item.id == null || item.id.isEmpty())) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(item == null ? "Xóa tất cả thông báo?" : "Xóa thông báo?")
+                .setMessage("Thao tác này không thể hoàn tác.")
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Xóa", (d,w) -> {
+                    Call<BookingModels.BasicResponse> request = item == null
+                            ? ApiClient.get(this).clearNotifications(uid)
+                            : ApiClient.get(this).deleteNotification(item.id);
+                    request.enqueue(new Callback<>() {
+                        @Override public void onResponse(@NonNull Call<BookingModels.BasicResponse> call,
+                                @NonNull Response<BookingModels.BasicResponse> response) {
+                            if (isFinishing()) return;
+                            if (response.isSuccessful()) loadNotifications();
+                            else showDeleteFailure();
+                        }
+                        @Override public void onFailure(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Throwable t) {
+                            if (!isFinishing()) showDeleteFailure();
+                        }
+                    });
+                }).show();
+    }
+
+    private void showDeleteFailure() {
+        android.widget.Toast.makeText(this, "Không xóa được thông báo. Vui lòng thử lại.", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void markAllRead() {

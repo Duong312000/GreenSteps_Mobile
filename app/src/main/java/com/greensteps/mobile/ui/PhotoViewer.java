@@ -17,11 +17,17 @@ final class PhotoViewer {
 
     static void attach(ImageView source, String url) {
         if (url == null || url.trim().isEmpty()) return;
-        source.setContentDescription("Mở ảnh toàn màn hình");
-        source.setOnClickListener(view -> show(view.getContext(), url));
+        attach(source, java.util.Collections.singletonList(url), 0);
     }
 
-    private static void show(Context context, String url) {
+    static void attach(ImageView source, java.util.List<String> photos, int start) {
+        if (start < 0 || start >= photos.size()) return;
+        source.setContentDescription(photos.size() == 1 ? "Mở ảnh toàn màn hình" :
+                source.getContext().getString(com.greensteps.mobile.R.string.photo_number,start+1,photos.size()));
+        source.setOnClickListener(v -> show(v.getContext(),photos,start));
+    }
+
+    private static void show(Context context, java.util.List<String> photos, int start) {
         Dialog dialog = new Dialog(context, android.R.style.Theme_Material_NoActionBar);
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Color.BLACK);
@@ -36,7 +42,41 @@ final class PhotoViewer {
         dialog.show();
         dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         com.greensteps.mobile.util.InsetsHelper.applyTopAndBottomInsets(root);
-        Glide.with(context).load(url).into(photo);
+        android.widget.LinearLayout controls = new android.widget.LinearLayout(context);
+        controls.setGravity(android.view.Gravity.CENTER);
+        controls.setBackgroundColor(0x99000000);
+        Button prev = new Button(context), next = new Button(context);
+        prev.setText("Trước");
+        next.setText("Sau");
+        android.widget.TextView count = new android.widget.TextView(context);
+        prev.setId(com.greensteps.mobile.R.id.albumPrev);
+        next.setId(com.greensteps.mobile.R.id.albumNext);
+        count.setId(com.greensteps.mobile.R.id.albumCount);
+        count.setTextColor(Color.WHITE);
+        count.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        count.setPadding(28,0,28,0);
+        controls.addView(prev);
+        controls.addView(count);
+        controls.addView(next);
+        if (photos.size() > 1) root.addView(controls,new FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM));
+        class Pager {
+            int index = start;
+            boolean go(int to) {
+                if (to < 0 || to >= photos.size()) return false;
+                index = to;
+                prev.setEnabled(to > 0);
+                next.setEnabled(to < photos.size()-1);
+                count.setText((to+1) + " / " + photos.size());
+                zoom(photo,1,0,0);
+                Glide.with(context).load(photos.get(to)).error(com.greensteps.mobile.R.drawable.bg_image_placeholder)
+                        .transition(Motion.photoFade()).into(photo);
+                return true;
+            }
+        }
+        Pager pager = new Pager();
+        prev.setOnClickListener(v -> pager.go(pager.index-1));
+        next.setOnClickListener(v -> pager.go(pager.index+1));
+        pager.go(start);
         dialog.setOnDismissListener(d -> Glide.with(photo.getContext().getApplicationContext()).clear(photo));
         ScaleGestureDetector scale = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScale(ScaleGestureDetector detector) {
@@ -55,10 +95,19 @@ final class PhotoViewer {
                 return true;
             }
         });
+        AlbumSwipe swipe = new AlbumSwipe(context.getResources().getDisplayMetrics().density);
         root.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) swipe.start(event.getX(), event.getY());
             scale.onTouchEvent(event);
             drag.onTouchEvent(event);
-            if (event.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
+            if (action == MotionEvent.ACTION_CANCEL || event.getPointerCount() != 1
+                    || scale.isInProgress() || photo.getScaleX() > 1f) swipe.cancel();
+            if (action == MotionEvent.ACTION_UP) {
+                int step = swipe.finish(event.getX(), event.getY());
+                if (step != 0) pager.go(pager.index + step);
+                else v.performClick();
+            }
             return true;
         });
     }

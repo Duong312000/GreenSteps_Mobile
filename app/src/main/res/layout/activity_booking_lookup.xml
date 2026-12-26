@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -59,10 +59,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDoLookup"
             style="@style/Widget.GreenSteps.PrimaryButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:minHeight="44dp"
+            android:minHeight="48dp"
             android:text="@string/ui_btn_do_lookup" />
     </LinearLayout>
 
@@ -81,7 +81,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvLookupEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:text="@string/ui_tv_lookup_empty"

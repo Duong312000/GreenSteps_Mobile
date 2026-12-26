@@ -94,13 +94,36 @@
                 android:textColor="@color/gs_text_secondary"
                 android:textSize="13.5sp" />
 
-            <!-- Airbnb 3-Column Laurel Ribbon -->
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/detailRating" android:textSize="14sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:layout_marginTop="8dp" android:visibility="gone" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:gravity="center_vertical">
+                <TextView android:id="@+id/detailRating" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
+                    android:textSize="14sp" android:textColor="@color/gs_primary" android:textStyle="bold"
+                    android:background="?attr/selectableItemBackground" android:visibility="gone"/>
+                <TextView android:id="@+id/seeSchedule" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+                    android:paddingHorizontal="14dp" android:background="@drawable/gs_mist"
+                    android:textSize="14sp" android:textStyle="bold" android:textColor="@color/gs_primary"
+                    android:visibility="gone" android:text="Xem lịch  ↓"/>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditTour"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/edit_tour"
+                android:textAllCaps="false"
+                android:textColor="@color/gs_primary"
+                android:visibility="gone"
+                app:strokeColor="@color/gs_primary" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="16dp"
+                android:layout_marginVertical="10dp"
                 android:background="@color/gs_border_hairline" />
 
             <TextView
@@ -120,6 +143,12 @@
                 android:textSize="14sp" />
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/expandInfo" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:textColor="@color/gs_primary" android:minHeight="48dp" android:text="@string/expand_post" android:visibility="gone"/>
+            <LinearLayout
+                android:id="@+id/serviceInfoPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
             <LinearLayout android:id="@+id/timeline" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:visibility="gone" android:layout_marginVertical="12dp"/>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/cancelPolicy" android:background="@drawable/gs_mist" android:padding="12dp" android:layout_marginTop="8dp" android:minHeight="48dp" android:gravity="center_vertical" android:textColor="@color/gs_primary" android:text="@string/policy_link"/>
@@ -167,9 +196,9 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnWriteReview"
                     style="@style/Widget.GreenSteps.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    android:layout_width="wrap_content" android:paddingHorizontal="12dp"
                     android:layout_height="wrap_content"
-                    android:minHeight="36dp"
+                    android:minHeight="48dp"
                     android:text="@string/ui_btn_write_review" />
             </LinearLayout>
 
@@ -182,10 +211,19 @@
                 android:text="@string/ui_tv_reviews_summary"
                 android:textColor="@color/gs_text_secondary"
                 android:textSize="13sp" />
+            <com.google.android.material.chip.ChipGroup android:id="@+id/reviewFilters"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                app:singleSelection="true" app:selectionRequired="true" app:chipSpacingVertical="0dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReviewSort" style="@style/Widget.GreenSteps.OutlinedButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:visibility="gone" android:text="Sắp xếp" />
+            <LinearLayout android:id="@+id/reviewRows" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical"/>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
-    <LinearLayout android:id="@+id/miniHeader" android:layout_width="match_parent" android:layout_height="56dp"
+    <LinearLayout android:id="@+id/miniHeader" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
         android:gravity="center_vertical" android:elevation="3dp" android:background="@color/gs_bg_primary" android:visibility="gone">
         <ImageButton android:stateListAnimator="@animator/gs_press" android:id="@+id/miniBack" android:layout_width="48dp" android:layout_height="48dp"
             android:src="@drawable/ic_arrow_back" android:background="?attr/selectableItemBackgroundBorderless"
@@ -219,6 +257,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/detailPriceLabel"
                 android:text="@string/ui_gia_tu"
                 android:textColor="@color/gs_text_muted"
                 android:textSize="12sp" />
@@ -236,7 +275,7 @@
             android:id="@+id/btnBookNow"
             style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:paddingHorizontal="26dp"
             android:text="@string/action_book_now"
             app:cornerRadius="24dp" />

@@ -134,7 +134,7 @@
     <string name="ui_btn_clear_search_pins">Xóa kết quả tìm kiếm</string>
     <string name="ui_tv_bottom_total_cost">0 ₫</string>
     <string name="ui_tv_bottom_carbon">0.0 kg CO2</string>
-    <string name="ui_btn_pay_schedule_wallet">Xem cọc trên web</string>
+    <string name="ui_btn_pay_schedule_wallet">Xem chi phí &amp; cọc</string>
     <string name="ui_btn_back_description_2">Đóng</string>
     <string name="ui_thanh_toan_se_pay_buoc_2_3">Thanh toán SePay (Bước 2/3)</string>
     <string name="ui_tv_sepay_poll_status">Đang chờ xác nhận từ SePay IPN (kiểm tra tự động mỗi 4 giây)…</string>

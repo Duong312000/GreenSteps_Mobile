@@ -63,6 +63,10 @@ public class ItineraryFragment extends Fragment {
                 android.content.Intent i = new android.content.Intent(requireContext(), ScheduleEditorActivity.class);
                 i.putExtra("id", item.id);
                 i.putExtra("title", item.title);
+                if (item.localOnly) {
+                    i.putExtra("local_draft",true);
+                    i.putExtra("source_tour_id",new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext()).sourceTourFor(item.id));
+                }
                 startActivity(i);
             }
         });
@@ -73,8 +77,23 @@ public class ItineraryFragment extends Fragment {
         binding.chat.chatHeader.setVisibility(View.GONE);
         chat = new AiChatActivity.Panel((androidx.appcompat.app.AppCompatActivity) requireActivity(), binding.chat,
                 () -> binding.welcome.setVisibility(View.GONE));
+        com.bumptech.glide.Glide.with(this).load(com.greensteps.mobile.R.drawable.gs_danang)
+                .centerCrop().transition(Motion.photoFade()).into(binding.plannerCover);
+        chat.onRestart = () -> binding.welcome.setVisibility(View.VISIBLE);
+        chat.savePlan = this::openCreateDialog;
+        binding.startPlan.setOnClickListener(v -> openCreateDialog());
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, (root, insets) -> {
+            if (binding != null && chat != null) {
+                boolean typing = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                binding.startPlan.setVisibility(typing || binding.plans.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                binding.welcome.setVisibility(typing || chat.hasMessages() ||
+                        binding.plans.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            }
+            return insets;
+        });
         binding.togglePlans.setOnClickListener(v -> {
             boolean plans = binding.plans.getVisibility() != View.VISIBLE;
+            binding.startPlan.setVisibility(plans ? View.GONE : View.VISIBLE);
             binding.plans.setVisibility(plans ? View.VISIBLE : View.GONE);
             binding.chat.getRoot().setVisibility(plans ? View.GONE : View.VISIBLE);
             Motion.rise(plans ? binding.plans : binding.chat.getRoot());
@@ -91,7 +110,7 @@ public class ItineraryFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
-        if (binding.plans.getVisibility() == View.VISIBLE) loadItineraries();
+        if (binding != null && binding.plans.getVisibility() == View.VISIBLE) loadItineraries();
     }
 
     void suggestDestination(String name) {
@@ -100,16 +119,61 @@ public class ItineraryFragment extends Fragment {
         chat.suggestDestination(name);
     }
 
-    private void openCreateDialog() {
-        if (!sessionManager.isLoggedIn()) {
-            startActivity(new android.content.Intent(requireContext(), AuthActivity.class));
-            return;
-        }
+    void suggestStop(String name, String json) {
+        if (chat != null) chat.suggestStop(name,json);
+    }
+
+    void suggestMeal(String name, String json) {
+        if (chat != null) chat.suggestMeal(name,json);
+    }
+
+    private android.app.Dialog createSheet;
+
+    private void openCreateDialog() { openCreateDialog(null); }
+
+    private void openCreateDialog(ItineraryModels.Plan plan) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
         com.greensteps.mobile.databinding.BottomSheetItineraryBinding sb =
                 com.greensteps.mobile.databinding.BottomSheetItineraryBinding.inflate(getLayoutInflater());
-        sheet.setContentView(sb.getRoot());
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(requireContext());
+        scroll.addView(sb.getRoot());
+        createSheet = sheet;
+        sheet.setOnDismissListener(d -> { if (createSheet == sheet) createSheet = null; });
+        sheet.setContentView(scroll);
+        sb.etItinDest.setText(chat.destination());
+        sb.etItinDays.setText(String.valueOf(chat.tripDays()));
+        sb.etItinTitle.setText(chat.destination() + " · " + chat.tripDays() + " ngày");
+        sb.etItinTitle.setSelectAllOnFocus(true);
+        sb.etItinDays.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        if (plan != null) {
+            sb.etItinTitle.setText(plan.name == null || plan.name.trim().isEmpty() ? plan.destination + " · " + plan.days.size() + " ngày" : plan.name);
+            sb.etItinDest.setText(plan.destination);
+            sb.etItinDays.setText(String.valueOf(plan.days.size()));
+            sb.placeField.setVisibility(View.GONE);
+            sb.dayField.setVisibility(View.GONE);
+            sb.sheetHeading.setText(plan.manualDraft ? "Lưu lịch trình riêng" : "Lưu bản sao lịch trình");
+            int stops = 0;
+            for (var day : plan.days) stops += day.size();
+            sb.planSummary.setText(plan.destination + "  ·  " + plan.days.size() + " ngày  ·  " + stops + " hoạt động");
+            if (plan.manualDraft && plan.startDate != null && plan.endDate != null)
+                sb.planSummary.append("\n" + VisitHours.displayDate(plan.startDate) + "  →  " + VisitHours.displayDate(plan.endDate));
+            if (stops == 1) {
+                for (int i=0; i<plan.days.size(); i++) if (!plan.days.get(i).isEmpty()) {
+                    var stop = plan.days.get(i).get(0);
+                    sb.planSummary.append("\nNgày " + (i+1) + " · " + (stop.time == null ? "" : stop.time + " · ") + stop.name);
+                }
+            }
+            sb.planSummary.setVisibility(View.VISIBLE);
+        }
+        Runnable syncButton = () -> sb.btnSaveItinSheet.setText(sessionManager.isLoggedIn()
+                ? (plan == null ? "Tạo lịch trình" : plan.manualDraft ? "Lưu bản nháp" : "Lưu bản sao") : "Lưu trên máy");
+        syncButton.run();
+        sheet.setOnShowListener(dialog -> sheet.getBehavior().setState(
+                com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED));
+        sb.getRoot().getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            if (focused && sheet.isShowing()) syncButton.run();
+        });
 
         sb.btnSaveItinSheet.setOnClickListener(v -> {
             String t = sb.etItinTitle.getText() == null ? "" : sb.etItinTitle.getText().toString().trim();
@@ -120,19 +184,46 @@ public class ItineraryFragment extends Fragment {
             java.util.regex.Matcher count = java.util.regex.Pattern.compile("^[1-9][0-9]{0,2}(?=\\D|$)").matcher(days);
             if (!count.find()) { sb.etItinDays.setError("Nhập số ngày, ví dụ 3."); return; }
             days = count.group();
+            if (Integer.parseInt(days) > 30) { sb.etItinDays.setError("Chọn từ 1 đến 30 ngày."); return; }
+            if (!sessionManager.isLoggedIn()) {
+                var store = new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext());
+                var draft = store.createManual(t,dest,Integer.parseInt(days),plan);
+                if (draft == null) { sb.etItinTitle.setError("Chưa lưu được bản nháp trên máy."); return; }
+                sheet.dismiss();
+                startActivity(new android.content.Intent(requireContext(), ScheduleEditorActivity.class)
+                        .putExtra("id",draft.id).putExtra("title",draft.name).putExtra("local_draft",true));
+                return;
+            }
             sb.btnSaveItinSheet.setEnabled(false);
-            ApiClient.get(requireContext()).createItinerary(
-                    new com.greensteps.mobile.data.model.CustomerModels.CreateItineraryRequest(t, dest, days, ""))
+            var payload = new com.greensteps.mobile.data.model.CustomerModels.CreateItineraryRequest(t, dest, days, "");
+            if (plan != null) payload.attachPlan(plan);
+            ApiClient.get(requireContext()).createItinerary(payload)
                     .enqueue(new Callback<>() {
                         @Override
                         public void onResponse(@NonNull Call<com.greensteps.mobile.data.model.BookingModels.BasicResponse> call,
                                                @NonNull Response<com.greensteps.mobile.data.model.BookingModels.BasicResponse> response) {
-                            if (response.isSuccessful()) sheet.dismiss();
+                            boolean created = response.isSuccessful() && response.body() != null && response.body().success;
+                            if (createSheet != sheet || binding == null || !sheet.isShowing()) return;
+                            boolean openEditor = created && isResumed() && isVisible()
+                                    && sheet.getWindow() != null && sheet.getWindow().getDecorView().hasWindowFocus()
+                                    && response.body().itineraryId != null && !response.body().itineraryId.trim().isEmpty();
+                            if (created) sheet.dismiss();
                             else sb.btnSaveItinSheet.setEnabled(true);
                             if (getContext() != null) {
                                 android.widget.Toast.makeText(requireContext(),
-                                        response.isSuccessful() ? "Đã tạo lịch trình!" : "Không tạo được lịch trình.", android.widget.Toast.LENGTH_SHORT).show();
-                                if (response.isSuccessful()) loadItineraries();
+                                        created ? "Đã tạo lịch trình!" : "Không tạo được lịch trình.", android.widget.Toast.LENGTH_SHORT).show();
+                                if (created && binding != null) {
+                                    if (openEditor) {
+                                        var editor = new android.content.Intent(requireContext(), ScheduleEditorActivity.class);
+                                        editor.putExtra("id", response.body().itineraryId);
+                                        editor.putExtra("title", t);
+                                        startActivity(editor);
+                                        return;
+                                    }
+                                    if (!isResumed() || !isVisible()) return;
+                                    if (binding.plans.getVisibility() == View.VISIBLE) loadItineraries();
+                                    else binding.togglePlans.performClick();
+                                }
                             }
                         }
 
@@ -148,6 +239,12 @@ public class ItineraryFragment extends Fragment {
 
     private void deleteItinerary(ItineraryModels.ItineraryItem item) {
         if (item.id == null) return;
+        if (item.localOnly) {
+            boolean ok = new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext()).delete(item.id);
+            android.widget.Toast.makeText(requireContext(),ok ? "Đã xóa bản nháp trên máy" : "Chưa xóa được bản nháp",android.widget.Toast.LENGTH_SHORT).show();
+            loadItineraries();
+            return;
+        }
         ApiClient.get(requireContext()).deleteItinerary(item.id).enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<com.greensteps.mobile.data.model.BookingModels.BasicResponse> call,
@@ -163,14 +260,28 @@ public class ItineraryFragment extends Fragment {
         });
     }
 
+    private List<ItineraryModels.ItineraryItem> combineLocal(List<ItineraryModels.ItineraryItem> remote) {
+        List<ItineraryModels.ItineraryItem> combined = new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext()).list();
+        if (remote != null) for (var item : remote) {
+            boolean exists = false;
+            for (var local : combined) if (java.util.Objects.equals(local.id,item.id)) {exists=true;break;}
+            if (!exists) combined.add(item);
+        }
+        return combined;
+    }
+    private void showItineraries(List<ItineraryModels.ItineraryItem> remote) {
+        var list = combineLocal(remote);
+        adapter.submitList(list);
+        binding.tvItineraryEmpty.setOnClickListener(null);
+        binding.tvItineraryEmpty.setText(com.greensteps.mobile.R.string.plan_empty);
+        binding.tvItineraryEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+    }
     private void loadItineraries() {
         binding.tvItineraryEmpty.setOnClickListener(null);
         binding.tvItineraryEmpty.setText(com.greensteps.mobile.R.string.plan_loading);
         binding.tvItineraryEmpty.setVisibility(View.VISIBLE);
         if (!sessionManager.isLoggedIn() || sessionManager.getUserId().isEmpty()) {
-            binding.tvItineraryEmpty.setText("Lưu lại hành trình yêu thích\n\nĐăng nhập để xem lịch trình của bạn →");
-            binding.tvItineraryEmpty.setOnClickListener(v -> startActivity(new android.content.Intent(requireContext(), AuthActivity.class)));
-            binding.tvItineraryEmpty.setVisibility(View.VISIBLE);
+            showItineraries(null);
             return;
         }
         if (!NetworkMonitorReceiver.isConnected(requireContext())) {
@@ -186,9 +297,7 @@ public class ItineraryFragment extends Fragment {
                         if (response.isSuccessful() && response.body() != null) {
                             List<ItineraryModels.ItineraryItem> list = response.body();
                             dbHelper.putJson(GreenStepsDbHelper.KEY_ITINERARIES + ":" + sessionManager.getUserId(), gson.toJson(list));
-                            adapter.submitList(list);
-                            binding.tvItineraryEmpty.setText(com.greensteps.mobile.R.string.plan_empty);
-                            binding.tvItineraryEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                            showItineraries(list);
                         } else {
                             loadCachedItineraries();
                         }
@@ -208,13 +317,18 @@ public class ItineraryFragment extends Fragment {
             Type t = new TypeToken<List<ItineraryModels.ItineraryItem>>() {}.getType();
             List<ItineraryModels.ItineraryItem> list = gson.fromJson(cached, t);
             if (list != null && !list.isEmpty()) {
-                adapter.submitList(list);
+                showItineraries(list);
                 com.google.android.material.snackbar.Snackbar.make(binding.getRoot(),com.greensteps.mobile.R.string.catalog_cached,com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(com.greensteps.mobile.R.string.action_retry,v -> loadItineraries()).show();
                 binding.tvItineraryEmpty.setVisibility(View.GONE);
                 return;
             }
         }
-        adapter.submitList(new ArrayList<>());
+        var local = combineLocal(null);
+        adapter.submitList(local);
+        if (!local.isEmpty()) {
+            binding.tvItineraryEmpty.setVisibility(View.GONE);
+            return;
+        }
         binding.tvItineraryEmpty.setText(getString(com.greensteps.mobile.R.string.list_issue, "lịch trình"));
         binding.tvItineraryEmpty.setOnClickListener(v -> loadItineraries());
         binding.tvItineraryEmpty.setVisibility(View.VISIBLE);
@@ -222,6 +336,8 @@ public class ItineraryFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (createSheet != null) createSheet.dismiss();
+        createSheet = null;
         chat.dispose();
         chat = null;
         super.onDestroyView();

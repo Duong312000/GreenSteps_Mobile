@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// Never use the browser or server-side Google Maps key in the APK.
+def mapsLocal = new Properties()
+def mapsLocalFile = rootProject.file('local.properties')
+if (mapsLocalFile.exists()) {
+    mapsLocalFile.withInputStream { mapsLocal.load(it) }
+}
+def mapsAndroidKey = (System.getenv('GREENSTEPS_ANDROID_MAPS_KEY')
+        ?: mapsLocal.getProperty('MAPS_ANDROID_API_KEY', '')).trim()
+
 android {
     namespace 'com.greensteps.mobile'
     compileSdk 37
@@ -14,6 +23,7 @@ android {
         versionCode 1
         versionName "1.0.0"
 
+        manifestPlaceholders = [MAPS_ANDROID_API_KEY: mapsAndroidKey]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -62,6 +72,7 @@ dependencies {
 
     implementation 'com.github.bumptech.glide:glide:4.16.0'
     implementation 'org.osmdroid:osmdroid-android:6.1.20'
+    implementation 'com.google.android.gms:play-services-maps:20.1.0'
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test:runner:1.5.2'

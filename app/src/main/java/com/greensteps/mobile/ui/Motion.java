@@ -14,6 +14,15 @@ final class Motion {
         return android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled();
     }
 
+    static boolean ambientAllowed(View v) {
+        android.content.Context c = v.getContext();
+        android.os.PowerManager power = c.getSystemService(android.os.PowerManager.class);
+        android.view.accessibility.AccessibilityManager access = c.getSystemService(android.view.accessibility.AccessibilityManager.class);
+        return enabled() && (power == null || !power.isPowerSaveMode())
+                && (access == null || !access.isTouchExplorationEnabled())
+                && c.getSharedPreferences("display", android.content.Context.MODE_PRIVATE).getBoolean("ambient", true);
+    }
+
     static void openDetail(Activity host, CatalogItem item, ImageView photo) {
         Intent intent = new Intent(host, ServiceDetailActivity.class).putExtra("item", item);
         if (!enabled() || !photo.isLaidOut() || photo.getDrawable() == null || item.id == null) {

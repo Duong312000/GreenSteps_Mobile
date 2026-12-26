@@ -8,7 +8,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -74,6 +74,15 @@
         android:layout_height="1dp"
         android:background="@color/gs_border_hairline" />
 
+    <HorizontalScrollView android:id="@+id/areaScroll"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:visibility="gone" android:scrollbars="none">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/areas"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="16dp" android:paddingEnd="16dp"
+            app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" />
+    </HorizontalScrollView>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -84,7 +93,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="16dp" />
+            android:paddingHorizontal="12dp" android:paddingBottom="16dp" />
 
         <com.greensteps.mobile.ui.LoadingSurface android:contentDescription="Đang tải nội dung"
             android:id="@+id/pbTransport"
@@ -96,7 +105,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvTransportEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:textColor="@color/gs_text_muted"

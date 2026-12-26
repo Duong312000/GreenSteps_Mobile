@@ -34,4 +34,14 @@
         android:layout_marginTop="6dp"
         android:textColor="@color/gs_primary"
         android:textSize="11sp" />
+    <TextView
+        android:id="@+id/btnDeleteNotification"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="end"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:background="?attr/selectableItemBackground"
+        android:text="Xóa"
+        android:textColor="@color/gs_text_secondary" />
 </LinearLayout>

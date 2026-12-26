@@ -12,10 +12,16 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/ui_tao_lich_trinh_moi"
+        android:id="@+id/sheetHeading" android:text="@string/ui_tao_lich_trinh_moi"
         android:textColor="@color/gs_text_primary"
         android:textSize="18sp"
         android:textStyle="bold" />
+
+    <TextView android:id="@+id/planSummary" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:visibility="gone" android:background="@drawable/gs_mist"
+        android:padding="16dp" android:textColor="@color/gs_primary"
+        android:textSize="16sp" android:textStyle="bold" android:lineSpacingExtra="4dp" />
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -35,7 +41,7 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:id="@+id/placeField" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
@@ -52,11 +58,11 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:id="@+id/dayField" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="@string/ui_thoi_luong_vd_3_ngay_2_dem_hint"
+        android:hint="Số ngày"
         app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
         app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
         app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"

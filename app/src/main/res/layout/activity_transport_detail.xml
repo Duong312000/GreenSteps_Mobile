@@ -8,7 +8,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp">
@@ -48,7 +48,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <ImageView android:id="@+id/reservationPhoto" android:layout_width="match_parent" android:layout_height="222dp"
+            <com.greensteps.mobile.ui.LivingPhoto android:id="@+id/reservationPhoto" android:layout_width="match_parent" android:layout_height="178dp"
                 android:visibility="gone" android:background="@drawable/gs_paper" android:clipToOutline="true"
                 android:layout_marginBottom="14dp" android:scaleType="centerCrop" android:contentDescription="@null"/>
 
@@ -84,7 +84,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="@string/ui_ngay_di_nhan_xe_yyyy_mm_dd_hint"
+                android:id="@+id/pickupDate" android:hint="Ngày nhận xe"
                 app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
                 app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
                 app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
@@ -101,7 +101,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="@string/ui_so_ve_so_xe_hint"
+                android:id="@+id/passengerField" android:hint="Số hành khách"
                 app:boxCornerRadiusBottomEnd="@dimen/gs_radius_control"
                 app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
                 app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
@@ -115,6 +115,20 @@
                     android:text="@string/ui_et_trans_seats" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pickupTime" style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.chip.ChipGroup android:id="@+id/hours"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                app:selectionRequired="true" app:singleSelection="true" />
+            <TextView android:id="@+id/estimate" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:padding="14dp" android:background="@drawable/gs_mist"
+                android:textColor="@color/gs_text_primary" android:textStyle="bold"
+                android:lineSpacingExtra="4dp" android:accessibilityLiveRegion="polite" />
+            <TextView android:id="@+id/notice" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:textColor="@color/gs_text_secondary" android:textSize="13sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBookTransport"
                 style="@style/Widget.GreenSteps.PrimaryButton"

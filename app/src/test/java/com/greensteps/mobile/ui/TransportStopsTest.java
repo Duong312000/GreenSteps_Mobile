@@ -1,0 +1,3 @@
+package com.greensteps.mobile.ui;
+import org.junit.Test;import static org.junit.Assert.*;import java.util.*;import com.greensteps.mobile.data.model.FullApiModels.TransportStop;
+public class TransportStopsTest{private TransportStop stop(String id,int n,boolean p,boolean d){var s=new TransportStop();s.id=id;s.order=n;s.allow_pickup=p;s.allow_dropoff=d;return s;} @Test public void pickupAndDropoffRespectOrderAndPermissions(){var a=stop("a",1,true,false);var b=stop("b",2,false,true);var c=stop("c",3,true,true);var list=Arrays.asList(c,b,a);assertEquals(Arrays.asList(a),TransportStops.pickups(list));assertEquals(Arrays.asList(b,c),TransportStops.dropoffs(list,a));assertFalse(TransportStops.valid(c,b));}}

@@ -26,11 +26,18 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
     private ActivityCommunityPostDetailBinding binding;
     private String postId;
     private boolean liked = false;
-    private boolean refreshFeed;
+    private int commentsAdded;
+    private boolean saveConfirmed;
+    private CustomerModels.CommunityPost loadedPost;
+    private boolean postEdited, postDeleted;
+    private String postType;
+    private final java.util.Set<String> pendingHelpful = new java.util.HashSet<>();
 
     private void returnChanges() {
         setResult(RESULT_OK, new Intent().putExtra("postId", postId)
-                .putExtra("liked", liked).putExtra("refresh", refreshFeed));
+                .putExtra("liked", liked).putExtra("commentsAdded", commentsAdded)
+                .putExtra("saveConfirmed", saveConfirmed).putExtra("saved", saved)
+                .putExtra("postEdited",postEdited).putExtra("postDeleted",postDeleted));
     }
     private boolean saved;
     private String replyTo;
@@ -57,9 +64,13 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
         com.bumptech.glide.Glide.with(this).load(getIntent().getStringExtra("avatar"))
                 .error(com.greensteps.mobile.R.drawable.ic_nav_profile).circleCrop().into(binding.postAvatar);
         binding.postTags.setText(getIntent().getStringExtra("tags"));
-        showPhoto(getIntent().getStringExtra("photo"));
+        java.util.List<String> initial = getIntent().getStringArrayListExtra("photos");
+        if (initial == null) initial = java.util.Collections.singletonList(getIntent().getStringExtra("photo"));
+        showPhoto(initial);
 
         postId = getIntent().getStringExtra("postId");
+        postType = getIntent().getStringExtra("postType");
+        binding.btnManagePost.setOnClickListener(v -> manageOwnPost());
         binding.btnBack.setOnClickListener(v -> finish());
         binding.tvPostDetailTitle.setText(FormatUtils.safeText(getIntent().getStringExtra("title"), "Bài viết cộng đồng"));
         binding.tvPostDetailAuthor.setText(FormatUtils.safeText(getIntent().getStringExtra("author"), "Thành viên GreenSteps"));
@@ -101,10 +112,15 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
         binding.tvPostDetailTitle.setVisibility(duplicate ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
-    private void showPhoto(String url) {
+    private void showPhoto(java.util.List<String> photos) {
+        if (photos.isEmpty()) return;
+        String url = photos.get(0);
         if (url == null || url.isEmpty() || isDestroyed() || isFinishing()) return;
         binding.postPhoto.setVisibility(android.view.View.VISIBLE);
-        PhotoViewer.attach(binding.postPhoto, url);
+        PhotoViewer.attach(binding.postPhoto, photos, 0);
+        binding.photoCount.setVisibility(photos.size() > 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.photoCount.setText("Xem " + photos.size() + " ảnh  →");
+        binding.photoCount.setOnClickListener(v -> binding.postPhoto.performClick());
         com.bumptech.glide.Glide.with(this).load(url).error(com.greensteps.mobile.R.drawable.bg_image_placeholder).into(binding.postPhoto);
     }
 
@@ -114,14 +130,22 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
             @Override
             public void onResponse(@NonNull Call<CustomerModels.CommunityPost> call,
                                    @NonNull Response<CustomerModels.CommunityPost> response) {
+                if (isDestroyed() || isFinishing()) return;
                 if (response.isSuccessful() && response.body() != null) {
                     CustomerModels.CommunityPost p = response.body();
+                    loadedPost = p;
+                    boolean wasQuestion = "question".equals(postType);
+                    postType = p.postType;
+                    binding.btnManagePost.setVisibility(isOwner() ? android.view.View.VISIBLE : android.view.View.GONE);
+                    binding.btnReportPost.setVisibility(isOwner() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    bindVideo(p.videoUrl);
+                    if (wasQuestion != "question".equals(postType)) loadComments();
                     if (!saveTouched) { saved = p.isSaved; renderSave(); }
                     if (p.title != null) binding.tvPostDetailTitle.setText(p.title);
                     binding.tvPostDetailAuthor.setText(p.getAuthorName());
                     binding.tvPostDetailBody.setText(p.getDisplayText());
                     binding.postTags.setText(p.getHashtagsText());
-                    showPhoto(p.getDisplayImage());
+                    showPhoto(p.photoUrls());
                     updateTitle();
                 }
             }
@@ -188,8 +212,138 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
                     }
                 }, offset, body.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
+            if ("question".equals(postType) && row.id != null) {
+                body.append("    ");
+                int helpfulStart = body.length();
+                body.append("Hữu ích (" + row.helpfulCount + ")");
+                body.setSpan(new android.text.style.ClickableSpan() {
+                    @Override public void onClick(@NonNull android.view.View v) { toggleHelpful(row.id); }
+                },helpfulStart,body.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             appendComments(body, row.replies, depth + 1);
         }
+    }
+
+    private boolean isOwner() {
+        var session = new com.greensteps.mobile.data.local.SessionManager(this);
+        return loadedPost != null && session.isLoggedIn()
+                && loadedPost.authorId != null && !loadedPost.authorId.isEmpty()
+                && loadedPost.authorId.equals(session.getUserId());
+    }
+
+    private void manageOwnPost() {
+        if (!isOwner()) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Bài viết của bạn")
+                .setItems(new String[]{"Chỉnh sửa nội dung", "Xóa bài viết"},(dialog,which) -> {
+                    if (which == 0) editOwnPost();
+                    else new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Xóa bài viết này?").setMessage("Bài viết sẽ bị xóa khỏi cộng đồng.")
+                            .setNegativeButton("Hủy",null).setPositiveButton("Xóa",(d,w) -> deleteOwnPost()).show();
+                }).show();
+    }
+
+    private void editOwnPost() {
+        if (!isOwner()) return;
+        android.widget.LinearLayout fields = new android.widget.LinearLayout(this);
+        fields.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int padding = (int)(20 * getResources().getDisplayMetrics().density);
+        fields.setPadding(padding,0,padding,0);
+        android.widget.EditText content = new android.widget.EditText(this);
+        content.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        content.setMinLines(4); content.setHint("Nội dung"); content.setText(loadedPost.getDisplayText());
+        android.widget.EditText location = new android.widget.EditText(this);
+        location.setHint("Địa điểm"); location.setText(loadedPost.location);
+        android.widget.EditText tags = new android.widget.EditText(this);
+        tags.setHint("Hashtag, cách nhau bằng dấu cách"); tags.setText(loadedPost.getHashtagsText());
+        fields.addView(content); fields.addView(location); fields.addView(tags);
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(this);
+        scroll.addView(fields);
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Chỉnh sửa bài viết").setView(scroll).setNegativeButton("Hủy",null)
+                .setPositiveButton("Lưu",null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!isOwner()) { dialog.dismiss(); return; }
+            String text = content.getText().toString().trim(), loc = location.getText().toString().trim();
+            if (text.isEmpty() || text.length() > 5000) { content.setError("Nội dung cần từ 1 đến 5.000 ký tự."); return; }
+            if (loc.length() > 160) { location.setError("Tối đa 160 ký tự."); return; }
+            java.util.List<String> hashtags = new java.util.ArrayList<>();
+            for (String tag : tags.getText().toString().split("[,\\s]+"))
+                if (!tag.trim().isEmpty() && hashtags.size() < 20) hashtags.add(tag.replaceFirst("^#",""));
+            var request = new CustomerModels.UpdateCommunityPostRequest(text,loc,hashtags);
+            v.setEnabled(false);
+            ApiClient.get(this).updateCommunityPost(postId,request).enqueue(new Callback<>() {
+                @Override public void onResponse(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Response<BookingModels.BasicResponse> response) {
+                    if (isDestroyed()) return;
+                    v.setEnabled(true);
+                    if (response.isSuccessful() && response.body()!=null && response.body().success) {
+                        dialog.dismiss();
+                        postEdited = true; returnChanges(); loadPostDetail();
+                        Toast.makeText(CommunityPostDetailActivity.this,"Đã lưu chỉnh sửa.",Toast.LENGTH_SHORT).show();
+                    } else content.setError("Chưa cập nhật được bài viết.");
+                }
+                @Override public void onFailure(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Throwable error) {
+                    if (isDestroyed()) return;
+                    v.setEnabled(true); content.setError("Kiểm tra kết nối và thử lại.");
+                }
+            });
+        }));
+        dialog.show();
+    }
+
+    private void deleteOwnPost() {
+        if (!isOwner()) return;
+        binding.btnManagePost.setEnabled(false);
+        ApiClient.get(this).deleteCommunityPost(postId).enqueue(new Callback<>() {
+            @Override public void onResponse(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Response<BookingModels.BasicResponse> response) {
+                if (isDestroyed()) return;
+                binding.btnManagePost.setEnabled(true);
+                if (response.isSuccessful() && response.body()!=null && response.body().success) {
+                    postDeleted=true; returnChanges(); finish();
+                } else Toast.makeText(CommunityPostDetailActivity.this,"Chưa xóa được bài viết.",Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onFailure(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Throwable error) {
+                if (isDestroyed()) return;
+                binding.btnManagePost.setEnabled(true);
+                Toast.makeText(CommunityPostDetailActivity.this,"Không xác nhận được thao tác xóa. Hãy tải lại.",Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void toggleHelpful(String id) {
+        if (!"question".equals(postType) || !requireMember() || !pendingHelpful.add(id)) return;
+        ApiClient.get(this).markCommentHelpful(id).enqueue(new Callback<>() {
+            @Override public void onResponse(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Response<BookingModels.BasicResponse> response) {
+                pendingHelpful.remove(id);
+                if (isDestroyed()) return;
+                if (response.isSuccessful() && response.body()!=null && response.body().success) loadComments();
+                else Toast.makeText(CommunityPostDetailActivity.this,"Chưa cập nhật được đánh dấu hữu ích.",Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onFailure(@NonNull Call<BookingModels.BasicResponse> call,@NonNull Throwable error) {
+                pendingHelpful.remove(id);
+                if (!isDestroyed()) Toast.makeText(CommunityPostDetailActivity.this,"Kiểm tra kết nối.",Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void bindVideo(String url) {
+        String resolved = com.greensteps.mobile.config.AppConfig.resolveImageUrl(url);
+        boolean visible = !resolved.isEmpty() && resolved.startsWith("https://");
+        binding.btnPostVideo.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (!visible) return;
+        binding.btnPostVideo.setOnClickListener(v -> {
+            android.widget.VideoView player = new android.widget.VideoView(this);
+            player.setVideoURI(android.net.Uri.parse(resolved));
+            android.widget.MediaController controls = new android.widget.MediaController(this);
+            controls.setAnchorView(player); player.setMediaController(controls);
+            androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Video bài viết").setView(player).setPositiveButton("Đóng",null).create();
+            dialog.setOnDismissListener(d -> player.stopPlayback());
+            dialog.show();
+            player.setOnPreparedListener(mp -> player.start());
+            player.setOnErrorListener((mp,what,extra) -> {
+                Toast.makeText(this,"Không phát được video.",Toast.LENGTH_SHORT).show(); return true;
+            });
+        });
     }
 
     private void toggleLike() {
@@ -225,9 +379,9 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
             public void onResponse(@NonNull Call<BookingModels.BasicResponse> call, @NonNull Response<BookingModels.BasicResponse> response) {
                 binding.btnPostSave.setEnabled(true);
                 if (response.isSuccessful() && response.body() != null && response.body().success) {
-                    refreshFeed = true;
-                    returnChanges();
                     saved = response.body().saved == null ? !saved : response.body().saved;
+                    saveConfirmed = true;
+                    returnChanges();
                     renderSave();
                     Motion.acknowledge(binding.btnPostSave);
                 } else Toast.makeText(CommunityPostDetailActivity.this, "Không thể lưu bài viết.", Toast.LENGTH_SHORT).show();
@@ -242,12 +396,12 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
     private void sharePost() {
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, binding.tvPostDetailTitle.getText() + "\n" + binding.tvPostDetailBody.getText());
+        send.putExtra(Intent.EXTRA_TEXT, binding.tvPostDetailTitle.getText() + "\n" + binding.tvPostDetailBody.getText() + "\nhttps://greensteps-livid.vercel.app/community#" + android.net.Uri.encode(postId == null ? "" : postId));
         startActivity(Intent.createChooser(send, "Chia sẻ bài viết"));
     }
 
     private void reportPost() {
-        if (postId == null) return;
+        if (postId == null || !requireMember()) return;
         ApiClient.get(this).reportCommunityContent(new FullApiModels.ReportContentRequest("post", postId, "inappropriate", "Báo cáo từ mobile"))
                 .enqueue(new Callback<>() {
                     @Override
@@ -275,7 +429,7 @@ public class CommunityPostDetailActivity extends AppCompatActivity {
                         if (response.isSuccessful()) {
                             if (txt.equals(binding.etCommentInput.getText().toString().trim())) binding.etCommentInput.setText("");
                             if (java.util.Objects.equals(parent, replyTo)) binding.replyTarget.performClick();
-                            refreshFeed = true;
+                            commentsAdded++;
                             returnChanges();
                             loadComments();
                         } else binding.etCommentInput.setError("Chưa gửi được bình luận.");

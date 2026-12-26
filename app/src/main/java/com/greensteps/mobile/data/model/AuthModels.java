@@ -45,6 +45,11 @@ public final class AuthModels {
         public String fullname;
         public String phone;
         public String role;
+        public String dob;
+        public String gender;
+        public String address;
+        @com.google.gson.annotations.SerializedName(value = "avatarUrl", alternate = {"avatar"})
+        public String avatarUrl;
     }
 
     public static class AuthResponse {

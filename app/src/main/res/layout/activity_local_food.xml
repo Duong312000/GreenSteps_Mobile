@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -37,6 +37,27 @@
         android:layout_height="1dp"
         android:background="@color/gs_border_hairline" />
 
+    <LinearLayout android:id="@+id/foodTools" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone"
+        android:paddingTop="10dp" android:background="@color/gs_bg_primary">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp" android:gravity="center_vertical" android:background="@drawable/gs_mist">
+            <EditText android:id="@+id/foodQuery" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:singleLine="true"
+                android:textSize="15sp" android:inputType="text" android:imeOptions="actionSearch"
+                android:background="@null" android:paddingHorizontal="14dp" android:drawableStart="@drawable/ic_search"
+                android:drawableTint="@color/gs_primary" android:drawablePadding="9dp" android:hint="Tên quán, loại món, địa chỉ"
+                android:textColor="@color/gs_text_primary" android:textColorHint="@color/gs_text_secondary"/>
+            <TextView android:id="@+id/clearFood" android:layout_width="48dp" android:layout_height="48dp"
+                android:gravity="center" android:text="×" android:textSize="24sp" android:visibility="gone"
+                android:textColor="@color/gs_primary" android:contentDescription="Xóa từ khóa"/>
+        </LinearLayout>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp" android:clipToPadding="false" android:scrollbars="none">
+            <com.google.android.material.chip.ChipGroup android:id="@+id/foodCities"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        </HorizontalScrollView>
+    </LinearLayout>
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -59,7 +80,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvFoodEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:text="@string/ui_tv_food_empty"
@@ -67,4 +88,5 @@
             android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
+    <TextView android:id="@+id/foodMap" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center" android:paddingHorizontal="16dp" android:background="@drawable/gs_mist" android:textColor="@color/gs_primary" android:textStyle="bold" android:visibility="gone"/>
 </LinearLayout>

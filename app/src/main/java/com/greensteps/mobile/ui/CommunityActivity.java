@@ -50,9 +50,16 @@ public class CommunityActivity extends AppCompatActivity {
     private int tabMode = 0; // 0=all, 1=saved, 2=challenge+leaderboard
     private BottomSheetPostBinding activePostSheet;
     private String uploadedImageUrl = "";
+    private final ArrayList<String> imageUrls=new ArrayList<>();
+    private String videoUrl;
+    private int mediaIndex;
+    private boolean mediaUploading;
+    private com.greensteps.mobile.data.model.ItineraryModels.ItineraryItem selectedItinerary;
 
     private final ActivityResultLauncher<String> pickImageLauncher =
-            registerForActivityResult(new ActivityResultContracts.GetContent(), this::handlePickedImage);
+            registerForActivityResult(new ActivityResultContracts.GetMultipleContents(), this::handlePickedImages);
+    private final ActivityResultLauncher<String> pickVideoLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{if(uri!=null) uploadQueue(new ArrayList<>(java.util.List.of(uri)),true);});
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,13 +69,12 @@ public class CommunityActivity extends AppCompatActivity {
             if (!sessionManager.isLoggedIn()) { finish(); return; }
             openCreatePostDialog();
             if (savedInstanceState != null && activePostSheet != null) {
-                uploadedImageUrl = savedInstanceState.getString("photo", "");
-                if (!uploadedImageUrl.isEmpty()) {
-                    showPreview(activePostSheet, uploadedImageUrl);
-                    activePostSheet.tvMediaStatus.setText("Đã đính kèm ảnh.");
-                } else if (savedInstanceState.getBoolean("uploading")) {
-                    activePostSheet.tvMediaStatus.setText("Ảnh chưa tải xong. Chọn lại ảnh để tiếp tục.");
-                }
+                ArrayList<String> restored=savedInstanceState.getStringArrayList("photos");
+                if(restored!=null) imageUrls.addAll(restored);
+                videoUrl=savedInstanceState.getString("video");
+                activePostSheet.postType.setSelection(savedInstanceState.getInt("type",0));
+                updateMediaPreview(activePostSheet);
+                if(savedInstanceState.getBoolean("uploading")) activePostSheet.tvMediaStatus.setText("Tệp chưa tải xong. Chọn lại để tiếp tục.");
             }
             return;
         }
@@ -307,8 +313,10 @@ public class CommunityActivity extends AppCompatActivity {
 
     @Override protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
-        state.putString("photo", uploadedImageUrl);
-        state.putBoolean("uploading", activePostSheet != null && activePostSheet.previewPanel.isShown() && !activePostSheet.btnPickMedia.isEnabled() && uploadedImageUrl.isEmpty());
+        state.putStringArrayList("photos",new ArrayList<>(imageUrls.stream().filter(u->u.startsWith("https://")).toList()));
+        state.putString("video",videoUrl);
+        if(activePostSheet!=null)state.putInt("type",activePostSheet.postType.getSelectedItemPosition());
+        state.putBoolean("uploading",mediaUploading);
     }
 
     @Override protected void onDestroy() {
@@ -321,7 +329,7 @@ public class CommunityActivity extends AppCompatActivity {
         form.btnPickMedia.setEnabled(true);
         form.removePhoto.setEnabled(true);
         form.etPostTitle.setEnabled(true);
-        form.etPostContent.setEnabled(true);
+        form.etPostContent.setEnabled(true);form.postType.setEnabled(true);form.postLocation.setEnabled(true);form.postHashtags.setEnabled(true);form.pickItinerary.setEnabled(true);form.allowClone.setEnabled(true);form.allowCollab.setEnabled(true);form.nextPhoto.setEnabled(true);
     }
 
     private void showPreview(BottomSheetPostBinding form, Object source) {
@@ -330,63 +338,77 @@ public class CommunityActivity extends AppCompatActivity {
         Motion.rise(form.previewPanel);
     }
 
-    private void handlePickedImage(Uri uri) {
-        BottomSheetPostBinding form = activePostSheet;
-        if (uri == null || form == null) return;
-        uploadedImageUrl = "";
-        showPreview(form, uri);
-        form.removePhoto.setVisibility(View.GONE);
-        form.btnPickMedia.setEnabled(false);
-        form.btnSubmitPost.setEnabled(false);
-        form.tvMediaStatus.setText("Đang tải ảnh lên…");
-        java.util.concurrent.ForkJoinPool.commonPool().execute(() -> {
-            try (InputStream input = getContentResolver().openInputStream(uri)) {
-                String mime = getContentResolver().getType(uri);
-                if (input == null || mime == null || !mime.startsWith("image/")) {
-                    runOnUiThread(() -> finishUpload(form, null, "Hãy chọn tệp ảnh."));
-                    return;
-                }
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                byte[] data = new byte[8192];
-                int read;
-                while ((read = input.read(data)) > 0) {
-                    if (bytes.size() + read > 8 * 1024 * 1024) {
-                        runOnUiThread(() -> finishUpload(form, null, "Ảnh tối đa 8 MB."));
-                        return;
-                    }
-                    bytes.write(data, 0, read);
-                }
-                String base64 = "data:" + mime + ";base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
-                runOnUiThread(() -> {
-                    if (activePostSheet != form || isDestroyed()) return;
-                    ApiClient.get(this).uploadBase64(new FullApiModels.UploadBase64Request(base64, "image"))
-                            .enqueue(new Callback<>() {
-                                @Override public void onResponse(@NonNull Call<FullApiModels.UploadBase64Response> call,
-                                        @NonNull Response<FullApiModels.UploadBase64Response> response) {
-                                    String url = response.isSuccessful() && response.body() != null ? response.body().url : null;
-                                    finishUpload(form, url, "Không tải được ảnh. Hãy thử lại.");
-                                }
-                                @Override public void onFailure(@NonNull Call<FullApiModels.UploadBase64Response> call,
-                                        @NonNull Throwable error) {
-                                    finishUpload(form, null, "Không tải được ảnh. Kiểm tra kết nối.");
-                                }
-                            });
+    private void updateMediaPreview(BottomSheetPostBinding form) {
+        uploadedImageUrl=imageUrls.isEmpty()?"":imageUrls.get(0);
+        boolean reel=form.postType.getSelectedItemPosition()==3;
+        if(reel && videoUrl!=null){
+            showPreview(form,videoUrl); form.tvMediaStatus.setText("Đã đính kèm video."); form.previewPanel.setVisibility(View.VISIBLE);
+        }else if(!imageUrls.isEmpty()){
+            mediaIndex=Math.max(0,Math.min(mediaIndex,imageUrls.size()-1));showPreview(form,imageUrls.get(mediaIndex));
+            form.tvMediaStatus.setText("Ảnh "+(mediaIndex+1)+"/"+imageUrls.size()+" · tối đa 8 ảnh");
+        }else{form.previewPanel.setVisibility(View.GONE);form.tvMediaStatus.setText("Chưa có tệp đính kèm.");}
+        form.nextPhoto.setVisibility(!reel && imageUrls.size()>1?View.VISIBLE:View.GONE);
+        form.removePhoto.setVisibility(View.VISIBLE);
+    }
+    private void handlePickedImages(List<Uri> uris){
+        if(uris==null||uris.isEmpty())return;
+        if(imageUrls.size()+uris.size()>8){if(activePostSheet!=null)activePostSheet.tvMediaStatus.setText("Tối đa 8 ảnh. Hãy chọn ít ảnh hơn.");return;}
+        uploadQueue(new ArrayList<>(uris),false);
+    }
+    private void uploadQueue(ArrayList<Uri> uris,boolean video){
+        BottomSheetPostBinding form=activePostSheet;
+        if(form==null||mediaUploading||uris.isEmpty())return;
+        mediaUploading=true;form.btnPickMedia.setEnabled(false);form.btnSubmitPost.setEnabled(false);
+        form.postType.setEnabled(false);form.removePhoto.setEnabled(false);form.nextPhoto.setEnabled(false);
+        uploadNext(form,uris,0,video);
+    }
+    private void uploadNext(BottomSheetPostBinding form,ArrayList<Uri> uris,int index,boolean video){
+        if(activePostSheet!=form||isDestroyed())return;
+        if(index>=uris.size()){finishBatch(form,null);return;}
+        Uri uri=uris.get(index);form.tvMediaStatus.setText("Đang tải "+(index+1)+"/"+uris.size());
+        java.util.concurrent.ForkJoinPool.commonPool().execute(()->{
+            try(InputStream input=getContentResolver().openInputStream(uri)){
+                String mime=getContentResolver().getType(uri);
+                boolean allowed=mime!=null && (video?java.util.Arrays.asList("video/mp4","video/webm","video/quicktime").contains(mime):mime.startsWith("image/"));
+                if(input==null||!allowed){runOnUiThread(()->finishBatch(form,"Định dạng tệp không phù hợp."));return;}
+                int limit=(video?22:8)*1024*1024;ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] data=new byte[8192];int read;
+                while((read=input.read(data))>0){if(bytes.size()+read>limit){runOnUiThread(()->finishBatch(form,video?"Video tối đa 22 MB.":"Mỗi ảnh tối đa 8 MB."));return;}bytes.write(data,0,read);}
+                String payload="data:"+mime+";base64,"+ Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP);
+                runOnUiThread(()->{
+                    if(activePostSheet!=form||isDestroyed())return;
+                    ApiClient.get(this).uploadBase64(new FullApiModels.UploadBase64Request(payload,video?"video":"post")).enqueue(new Callback<>(){
+                        @Override public void onResponse(@NonNull Call<FullApiModels.UploadBase64Response> call,@NonNull Response<FullApiModels.UploadBase64Response> response){
+                            if(activePostSheet!=form||isDestroyed())return;
+                            String url=response.isSuccessful()&&response.body()!=null&&response.body().success?response.body().url:null;
+                            // Reject ephemeral video fallback: serverless /uploads may return HTTP 204 later.
+                            if(url==null||!(url.startsWith("https://")||(!video&&url.startsWith("data:image/")))){finishBatch(form,"Tệp chưa được lưu ổn định trên máy chủ. Thử lại.");return;}
+                            if(video)videoUrl=url;else if(!imageUrls.contains(url)){imageUrls.add(url);mediaIndex=imageUrls.size()-1;}
+                            uploadNext(form,uris,index+1,video);
+                        }
+                        @Override public void onFailure(@NonNull Call<FullApiModels.UploadBase64Response> call,@NonNull Throwable error){finishBatch(form,"Không tải được tệp. Kiểm tra kết nối.");}
+                    });
                 });
-            } catch (Exception error) {
-                runOnUiThread(() -> finishUpload(form, null, "Không đọc được ảnh."));
-            }
+            }catch(Exception ex){runOnUiThread(()->finishBatch(form,"Không đọc được tệp."));}
         });
     }
-
-    private void finishUpload(BottomSheetPostBinding form, String url, String error) {
-        if (activePostSheet != form || isDestroyed()) return;
-        uploadedImageUrl = url == null ? "" : url;
-        form.removePhoto.setVisibility(View.VISIBLE);
-        if (uploadedImageUrl.isEmpty()) form.previewPanel.setVisibility(View.GONE);
-        form.btnPickMedia.setEnabled(true);
-        form.btnSubmitPost.setEnabled(true);
-        form.removePhoto.setEnabled(true);
-        form.tvMediaStatus.setText(uploadedImageUrl.isEmpty() ? error : "Đã đính kèm ảnh.");
+    private void finishBatch(BottomSheetPostBinding form,String error){
+        if(activePostSheet!=form||isDestroyed())return;
+        mediaUploading=false;form.btnPickMedia.setEnabled(true);form.btnSubmitPost.setEnabled(true);form.postType.setEnabled(true);form.removePhoto.setEnabled(true);form.nextPhoto.setEnabled(true);
+        updateMediaPreview(form);if(error!=null)form.tvMediaStatus.setText(error);
+    }
+    private void chooseItinerary(BottomSheetPostBinding form){
+        form.pickItinerary.setEnabled(false);
+        ApiClient.get(this).getUserItineraries(sessionManager.getUserId()).enqueue(new Callback<>(){
+            @Override public void onResponse(@NonNull Call<List<com.greensteps.mobile.data.model.ItineraryModels.ItineraryItem>> call,@NonNull Response<List<com.greensteps.mobile.data.model.ItineraryModels.ItineraryItem>> response){
+                if(activePostSheet!=form||isDestroyed())return;form.pickItinerary.setEnabled(true);
+                ArrayList<com.greensteps.mobile.data.model.ItineraryModels.ItineraryItem> choices=new ArrayList<>();
+                if(response.isSuccessful()&&response.body()!=null)for(var item:response.body())if(item!=null&&item.id!=null&&!item.id.isBlank())choices.add(item);
+                if(choices.isEmpty()){form.attachedItinerary.setText("Chưa có lịch trình đã lưu trên tài khoản. Hãy đồng bộ bản nháp trước.");return;}
+                String[] names=choices.stream().map(i->FormatUtils.safeText(i.title,"Lịch trình")+" · "+FormatUtils.safeText(i.destination,"")).toArray(String[]::new);
+                new androidx.appcompat.app.AlertDialog.Builder(CommunityActivity.this).setTitle("Chọn lịch trình").setItems(names,(d,w)->{selectedItinerary=choices.get(w);form.attachedItinerary.setText(names[w]);}).setNegativeButton("Hủy",null).show();
+            }
+            @Override public void onFailure(@NonNull Call<List<com.greensteps.mobile.data.model.ItineraryModels.ItineraryItem>> call,@NonNull Throwable t){if(activePostSheet==form){form.pickItinerary.setEnabled(true);form.attachedItinerary.setText("Không tải được lịch trình. Thử lại.");}}
+        });
     }
 
     private void openCreatePostDialog() {
@@ -394,12 +416,24 @@ public class CommunityActivity extends AppCompatActivity {
             Toast.makeText(this, "Vui lòng đăng nhập để đăng bài.", Toast.LENGTH_SHORT).show();
             return;
         }
-        uploadedImageUrl = "";
+        uploadedImageUrl = "";imageUrls.clear();videoUrl=null;selectedItinerary=null;mediaIndex=0;mediaUploading=false;
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         activePostSheet = BottomSheetPostBinding.inflate(getLayoutInflater());
 
         BottomSheetPostBinding form = activePostSheet;
         boolean compose = getIntent().getBooleanExtra("compose", false);
+        String[] types={"Bài viết","Hỏi đáp","Chia sẻ lịch trình","Thước phim"};
+        var typeAdapter=new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,types);
+        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);form.postType.setAdapter(typeAdapter);
+        form.postType.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){
+                form.itineraryAttachment.setVisibility(position==2?View.VISIBLE:View.GONE);
+                form.btnPickMedia.setText(position==3?"Chọn video":"Thêm ảnh");updateMediaPreview(form);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent){}
+        });
+        form.pickItinerary.setOnClickListener(v->chooseItinerary(form));
+        form.nextPhoto.setOnClickListener(v->{if(!imageUrls.isEmpty()){mediaIndex=(mediaIndex+1)%imageUrls.size();updateMediaPreview(form);}});
         androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(this);
         scroll.addView(form.getRoot());
         if (compose) {
@@ -428,10 +462,9 @@ public class CommunityActivity extends AppCompatActivity {
             });
         } else sheet.setContentView(scroll);
         form.removePhoto.setOnClickListener(v -> {
-            uploadedImageUrl = "";
-            Glide.with(this).clear(form.preview);
-            form.previewPanel.setVisibility(View.GONE);
-            form.tvMediaStatus.setText("Đã gỡ ảnh.");
+            if(form.postType.getSelectedItemPosition()==3)videoUrl=null;
+            else if(!imageUrls.isEmpty()) imageUrls.remove(Math.min(mediaIndex,imageUrls.size()-1));
+            updateMediaPreview(form);
         });
         String challengeId = getIntent().getStringExtra("challengeId");
         String tag = getIntent().getStringExtra("hashtag");
@@ -446,13 +479,16 @@ public class CommunityActivity extends AppCompatActivity {
             if (getIntent().getBooleanExtra("compose", false)) finish();
         });
 
-        activePostSheet.btnPickMedia.setOnClickListener(v -> pickImageLauncher.launch("image/*"));
+        activePostSheet.btnPickMedia.setOnClickListener(v -> {if(form.postType.getSelectedItemPosition()==3)pickVideoLauncher.launch("video/*");else pickImageLauncher.launch("image/*");});
         activePostSheet.btnSubmitPost.setOnClickListener(v -> {
             String t = activePostSheet.etPostTitle.getText() == null ? "" : activePostSheet.etPostTitle.getText().toString().trim();
             String c = activePostSheet.etPostContent.getText() == null ? "" : activePostSheet.etPostContent.getText().toString().trim();
             if (c.isEmpty()) { form.etPostContent.setError("Nhập nội dung chia sẻ"); return; }
+            int mode=form.postType.getSelectedItemPosition();
+            if(mode==2 && selectedItinerary==null){form.attachedItinerary.setText("Hãy chọn lịch trình.");return;}
+            if(mode==3 && videoUrl==null){form.tvMediaStatus.setText("Hãy chọn video.");return;}
             if (challengeId != null) {
-                if (uploadedImageUrl.isEmpty()) { form.tvMediaStatus.setText("Chọn ảnh để tham gia."); return; }
+                if (mode==3?videoUrl==null:imageUrls.isEmpty()) { form.tvMediaStatus.setText("Chọn ảnh để tham gia."); return; }
                 if (!java.util.Arrays.asList(c.split("\\s+")).contains("#" + tag)) {
                     form.etPostContent.setError("Thêm #" + tag + " vào bài viết.");
                     return;
@@ -461,13 +497,18 @@ public class CommunityActivity extends AppCompatActivity {
             if (c.length() + t.length() + 1 > 5000) { activePostSheet.etPostContent.setError("Tối đa 5.000 ký tự."); return; }
             form.btnSubmitPost.setEnabled(false);
             form.etPostContent.setEnabled(false);
-            form.etPostTitle.setEnabled(false);
+            form.etPostTitle.setEnabled(false);form.postType.setEnabled(false);form.postLocation.setEnabled(false);form.postHashtags.setEnabled(false);form.pickItinerary.setEnabled(false);form.allowClone.setEnabled(false);form.allowCollab.setEnabled(false);form.nextPhoto.setEnabled(false);
             form.btnPickMedia.setEnabled(false);
             form.removePhoto.setEnabled(false);
             form.tvMediaStatus.setText("Đang đăng bài…");
 
-            CustomerModels.CreatePostRequest request = new CustomerModels.CreatePostRequest(t, c, uploadedImageUrl);
+            CustomerModels.CreatePostRequest request = new CustomerModels.CreatePostRequest(t, c, mode==3?null:uploadedImageUrl);
             request.challengeId = challengeId;
+            request.setMedia(mode==3?"reel":mode==1?"question":"post",mode==3?java.util.Collections.emptyList():imageUrls,mode==3?videoUrl:null);
+            request.location=form.postLocation.getText().toString().trim();
+            request.hashtags=java.util.Arrays.asList(form.postHashtags.getText().toString().trim().split("[,\\s]+"));
+            if(mode==2 && selectedItinerary!=null){request.itineraryId=selectedItinerary.id;request.tripName=selectedItinerary.title;request.allowClone=form.allowClone.isChecked();request.allowCollab=form.allowCollab.isChecked();}
+            else{request.allowClone=false;request.allowCollab=false;}
             ApiClient.get(this).createCommunityPost(request)
                     .enqueue(new Callback<>() {
                         @Override

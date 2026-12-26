@@ -13,6 +13,7 @@ import com.greensteps.mobile.R;
 import com.greensteps.mobile.data.local.SessionManager;
 import com.greensteps.mobile.data.model.BookingModels;
 import com.greensteps.mobile.data.model.CatalogItem;
+import com.greensteps.mobile.data.model.ServiceInfo;
 import com.greensteps.mobile.data.network.ApiClient;
 import com.greensteps.mobile.databinding.ActivityBookingCheckoutBinding;
 import com.greensteps.mobile.util.FormatUtils;
@@ -44,7 +45,16 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     private boolean quoting;
 
     private int guests = 1;
+    private boolean itineraryCheckout;
     private String selectedDate;
+    private ServiceInfo.Room room;
+    private int roomCount = 1;
+    private Calendar checkOutSelection;
+    private String selectedCheckOutDate;
+    private final androidx.activity.result.ActivityResultLauncher<Intent> login =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && sessionManager != null && sessionManager.isLoggedIn()) refreshQuote();
+            });
     private String appliedVoucherCode = null;
     private double voucherDiscount = 0;
     private String checkoutIdempotencyKey = UUID.randomUUID().toString();
@@ -63,21 +73,60 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             return;
         }
 
+        itineraryCheckout = getIntent().getBooleanExtra("itinerary_checkout",false) && "itinerary".equals(item.type);
+        room = item.isLodging() ? item.roomById(getIntent().getStringExtra("room_id")) : null;
+        if (item.isLodging() && (room == null || !room.bookable() || !item.canBook())) {
+            android.widget.Toast.makeText(this,"Vui lòng chọn loại phòng đã xác nhận trên trang chi tiết.",android.widget.Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         Calendar cal = Calendar.getInstance();
         if (savedInstanceState == null) {
             cal.add(Calendar.DAY_OF_MONTH, 2);
+            if (itineraryCheckout) {
+                guests=Math.max(1,Math.min(20,getIntent().getIntExtra("initial_guests",1)));
+                try {
+                    SimpleDateFormat iso=new SimpleDateFormat("yyyy-MM-dd",Locale.US);iso.setLenient(false);
+                    String date=getIntent().getStringExtra("initial_date");
+                    if(date!=null && date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+                        java.util.Date value=iso.parse(date);
+                        if(value!=null && iso.format(value).compareTo(iso.format(new java.util.Date()))>=0) cal.setTime(value);
+                    }
+                } catch(Exception ignored) {}
+            }
         } else {
             cal.setTimeInMillis(savedInstanceState.getLong("date", cal.getTimeInMillis()));
             guests = savedInstanceState.getInt("guests", 1);
+            roomCount = Math.max(1, savedInstanceState.getInt("roomCount", 1));
             needsCheck = savedInstanceState.getBoolean("needsCheck");
             checkoutIdempotencyKey = savedInstanceState.getString("bookingKey", checkoutIdempotencyKey);
         }
         dateSelection = cal;
         selectedDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+        if (room != null) {
+            roomCount = Math.min(room.available(),roomCount);
+            guests = Math.max(1,Math.min(guests,maxGuests()));
+            checkOutSelection = (Calendar)cal.clone();
+            checkOutSelection.add(Calendar.DAY_OF_MONTH,1);
+            if (savedInstanceState != null) checkOutSelection.setTimeInMillis(
+                    savedInstanceState.getLong("checkOut",checkOutSelection.getTimeInMillis()));
+            normalizeStayDates();
+            binding.lodgingFields.setVisibility(View.VISIBLE);
+            binding.bookingDateLabel.setText("Ngày nhận phòng");
+            binding.btnPickCheckOut.setOnClickListener(v -> showCheckOutPicker());
+            binding.btnRoomMinus.setOnClickListener(v -> {
+                if (roomCount > 1 && guests <= room.maxGuests(roomCount-1)) { roomCount--; refreshQuote(); }
+            });
+            binding.btnRoomPlus.setOnClickListener(v -> {
+                if (roomCount < room.available()) { roomCount++; refreshQuote(); }
+            });
+        }
 
         binding.btnBack.setOnClickListener(v -> finish());
         binding.tvCheckoutItemTitle.setText(item.getDisplayTitle());
-        binding.tvCheckoutUnitPrice.setText(FormatUtils.formatVnd(item.getPriceValue()) + " / khách");
+        binding.tvCheckoutUnitPrice.setText(itineraryCheckout ? "Báo giá xác nhận từ GreenSteps" : room == null
+                ? FormatUtils.formatVnd(item.getPriceValue()) + " / khách"
+                : FormatUtils.safeText(room.name,"Phòng đã chọn") + " · " + FormatUtils.money(room.nightlyPrice()) + " / đêm");
         binding.btnPickDate.setText(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(cal.getTime()));
         updateTotal();
 
@@ -89,7 +138,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             }
         });
         binding.btnGuestPlus.setOnClickListener(v -> {
-            if (guests < 20) {
+            if (guests < maxGuests()) {
                 guests++;
                 refreshQuote();
             }
@@ -136,6 +185,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         if (dateSelection != null) state.putLong("date", dateSelection.getTimeInMillis());
+        if (checkOutSelection != null) state.putLong("checkOut", checkOutSelection.getTimeInMillis());
+        state.putInt("roomCount",roomCount);
         state.putInt("guests", guests);
         state.putBoolean("needsCheck", needsCheck || submitting);
         state.putString("bookingKey", checkoutIdempotencyKey);
@@ -155,12 +206,26 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         int version = ++quoteVersion;
         quotedSubtotal = null;
         resetVoucher();
+        if (room != null && !room.validSelection(roomCount, guests)) {
+            quoting = false;
+            updateTotal();
+            binding.tvCheckoutError.setText("Số phòng hoặc số khách vượt quá sức chứa đã công bố.");
+            binding.tvCheckoutError.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (room != null) normalizeStayDates();
         quoting = true;
         updateTotal();
-        String type = item.isTour ? "tour" : "service";
+        String type = itineraryCheckout ? "itinerary" : item.isTour ? "tour" : "service";
         com.greensteps.mobile.data.model.FullApiModels.QuoteRequest request =
                 new com.greensteps.mobile.data.model.FullApiModels.QuoteRequest(type, item.id, selectedDate, guests);
         request.paymentMethod = binding.rbWallet.isChecked() ? "wallet" : "sepay";
+        request.flashSaleId = item.flashSaleId();
+        if (room != null) {
+            request.roomId = room.id;
+            request.roomCount = roomCount;
+            request.checkOutDate = selectedCheckOutDate;
+        }
         ApiClient.get(this).quoteBooking(request)
                 .enqueue(new Callback<>() {
                     @Override
@@ -173,6 +238,10 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                             quotedSubtotal = amounts.payable();
                             if (quotedSubtotal != null) quotedTotal = amounts.total;
                         }
+                        if (quotedSubtotal == null) {
+                            binding.tvCheckoutError.setText(extractError(response, "Chưa xác nhận được giá hoặc tình trạng còn chỗ. Vui lòng thử lại."));
+                            binding.tvCheckoutError.setVisibility(View.VISIBLE);
+                        }
                         updateTotal();
                     }
 
@@ -180,6 +249,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                     public void onFailure(@NonNull Call<com.greensteps.mobile.data.model.FullApiModels.QuoteResponse> call, @NonNull Throwable t) {
                         if (version != quoteVersion || isDestroyed()) return;
                         quoting = false;
+                        binding.tvCheckoutError.setText("Không kết nối được máy chủ báo giá. Vui lòng thử lại.");
+                        binding.tvCheckoutError.setVisibility(View.VISIBLE);
                         updateTotal();
                     }
                 });
@@ -260,20 +331,57 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             cal.set(y, m, d);
             selectedDate = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
             binding.btnPickDate.setText(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(cal.getTime()));
+            if (room != null) normalizeStayDates();
             refreshQuote();
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
         dialog.getDatePicker().setMinDate(System.currentTimeMillis());
         dialog.show();
     }
 
+    private void normalizeStayDates() {
+        if (checkOutSelection == null || dateSelection == null) return;
+        String checkOut = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(checkOutSelection.getTime());
+        if (checkOut.compareTo(selectedDate) <= 0) {
+            checkOutSelection = (Calendar)dateSelection.clone();
+            checkOutSelection.add(Calendar.DAY_OF_MONTH,1);
+        }
+        selectedCheckOutDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(checkOutSelection.getTime());
+        binding.btnPickCheckOut.setText(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(checkOutSelection.getTime()));
+        binding.tvStayNights.setText(stayNights() + " đêm · " + room.capacity() + " khách/phòng");
+    }
+
+    private long stayNights() {
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd",Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            f.setLenient(false);
+            return Math.max(1,(f.parse(selectedCheckOutDate).getTime()-f.parse(selectedDate).getTime())/86400000L);
+        } catch (Exception error) { return 1; }
+    }
+
+    private void showCheckOutPicker() {
+        normalizeStayDates();
+        Calendar min = (Calendar)dateSelection.clone();
+        min.add(Calendar.DAY_OF_MONTH,1);
+        DatePickerDialog dialog = new DatePickerDialog(this,(view,y,m,d) -> {
+            checkOutSelection.set(y,m,d);
+            normalizeStayDates();
+            refreshQuote();
+        },checkOutSelection.get(Calendar.YEAR),checkOutSelection.get(Calendar.MONTH),checkOutSelection.get(Calendar.DAY_OF_MONTH));
+        dialog.getDatePicker().setMinDate(min.getTimeInMillis());
+        dialog.show();
+    }
+
+    private int maxGuests() { return room == null ? 20 : room.maxGuests(roomCount); }
+
     private double subtotal() {
-        return quotedSubtotal == null ? item.getPriceValue() * guests : quotedSubtotal;
+        return quotedSubtotal == null ? (room == null && !itineraryCheckout ? item.getPriceValue() * guests : 0) : quotedSubtotal;
     }
 
     private void updateTotal() {
         if (needsCheck) {
             for (View control : new View[]{binding.btnGuestMinus, binding.btnGuestPlus, binding.btnPickDate,
-                    binding.etVoucherCode, binding.chooseCoupon, binding.rbWallet, binding.rbSepay, binding.btnApplyVoucher})
+                    binding.btnPickCheckOut, binding.btnRoomMinus,binding.btnRoomPlus, binding.etVoucherCode, binding.chooseCoupon, binding.rbWallet, binding.rbSepay, binding.btnApplyVoucher})
                 control.setEnabled(false);
             binding.btnConfirmCheckout.setEnabled(true);
             binding.btnConfirmCheckout.setText(R.string.checkout_verify);
@@ -284,8 +392,14 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             return;
         }
         binding.btnGuestMinus.setEnabled(!submitting && guests > 1);
-        binding.btnGuestPlus.setEnabled(!submitting && guests < 20);
+        binding.btnGuestPlus.setEnabled(!submitting && guests < maxGuests());
         binding.btnPickDate.setEnabled(!submitting);
+        if (room != null) {
+            binding.btnPickCheckOut.setEnabled(!submitting);
+            binding.btnRoomMinus.setEnabled(!submitting && roomCount > 1 && guests <= room.maxGuests(roomCount-1));
+            binding.btnRoomPlus.setEnabled(!submitting && roomCount < room.available());
+            binding.tvRoomCount.setText(roomCount + " phòng");
+        }
         binding.etVoucherCode.setEnabled(!submitting);
         binding.chooseCoupon.setEnabled(quotedSubtotal != null && !submitting && !quoting && !checkingVoucher);
         binding.rbWallet.setEnabled(!submitting);
@@ -295,6 +409,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         binding.btnConfirmCheckout.setText(submitting ? R.string.checkout_pending : quoting ? R.string.quote_loading
                 : checkingVoucher ? R.string.coupon_loading : quotedSubtotal == null ? R.string.quote_retry : R.string.review_booking);
         boolean hasQuote = quotedSubtotal != null;
+        if (hasQuote && !sessionManager.isLoggedIn()) binding.btnConfirmCheckout.setText(itineraryCheckout ? "Đăng nhập để đặt lịch trình" : "Đăng nhập để đặt phòng");
         boolean partial = hasQuote && quotedTotal > quotedSubtotal;
         binding.quoteSummary.setVisibility(partial ? View.VISIBLE : View.GONE);
         if (partial) {
@@ -306,7 +421,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 ? "Tạm tính" : partial ? "Trả ngay" : "Tổng thanh toán");
         binding.tvGuestCount.setText(guests + " khách");
         double total = Math.max(0, subtotal() - voucherDiscount);
-        String displayedTotal = total == 0 && (hasQuote || subtotal() > 0) ? "0 ₫" : FormatUtils.formatVnd(total);
+        String displayedTotal = (room != null || itineraryCheckout) && !hasQuote ? "Chưa có báo giá"
+                : total == 0 && (hasQuote || subtotal() > 0) ? "0 ₫" : FormatUtils.formatVnd(total);
         if (!displayedTotal.contentEquals(binding.tvCheckoutTotal.getText())) {
             binding.tvCheckoutTotal.setText(displayedTotal);
             Motion.rise(binding.tvCheckoutTotal);
@@ -320,6 +436,14 @@ public class BookingCheckoutActivity extends AppCompatActivity {
             return;
         }
 
+        if (!sessionManager.isLoggedIn()) {
+            login.launch(new Intent(this, AuthActivity.class));
+            return;
+        }
+        if (room != null && !room.validSelection(roomCount, guests)) {
+            showError("Số phòng hoặc số khách vượt quá sức chứa.");
+            return;
+        }
         int selected = binding.rgPaymentMethod.getCheckedRadioButtonId();
         if (selected != R.id.rbWallet && (selected != R.id.rbSepay || !sepayAvailable)) {
             showError("Chọn phương thức thanh toán khả dụng.");
@@ -341,6 +465,8 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         double due = Math.max(0, quotedSubtotal - voucherDiscount);
         double later = Math.max(0, quotedTotal - quotedSubtotal);
         String summary = item.getDisplayTitle() + "\n" + binding.btnPickDate.getText() + " · " + guests + " khách"
+                + (room == null ? "" : "\n" + FormatUtils.safeText(room.name,"Phòng đã chọn") + " · " + roomCount
+                        + " phòng · " + stayNights() + " đêm\nNgày trả phòng: " + binding.btnPickCheckOut.getText())
                 + "\n\n" + (wallet ? "Ví GreenSteps" : "Chuyển khoản SePay")
                 + (appliedVoucherCode == null ? "" : "\nMã " + appliedVoucherCode + "  −" + FormatUtils.money(voucherDiscount))
                 + "\nTrả ngay: " + FormatUtils.money(due)
@@ -367,7 +493,7 @@ public class BookingCheckoutActivity extends AppCompatActivity {
         submitting = true;
         updateTotal();
         String paymentMethod = binding.rgPaymentMethod.getCheckedRadioButtonId() == R.id.rbWallet ? "wallet" : "sepay";
-        String type = item.isTour ? "tour" : "service";
+        String type = itineraryCheckout ? "itinerary" : item.isTour ? "tour" : "service";
 
         BookingModels.CreateBookingRequest req = new BookingModels.CreateBookingRequest(
                 type,
@@ -380,6 +506,12 @@ public class BookingCheckoutActivity extends AppCompatActivity {
                 sessionManager.getUserEmail()
         );
         req.voucherCode = appliedVoucherCode;
+        req.flashSaleId = item.flashSaleId();
+        if (room != null) {
+            req.roomId = room.id;
+            req.roomCount = roomCount;
+            req.checkOutDate = selectedCheckOutDate;
+        }
 
         ApiClient.get(this).createBooking(checkoutIdempotencyKey, req)
                 .enqueue(new Callback<>() {

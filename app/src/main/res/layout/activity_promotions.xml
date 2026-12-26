@@ -7,7 +7,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content" android:minHeight="56dp"
         android:background="@color/gs_bg_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/ui_chien_dich_khuyen_mai"
+            android:text="Ưu đãi của tôi"
             android:textColor="@color/gs_text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -35,9 +35,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRedeemPoints"
             style="@style/Widget.GreenSteps.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
-            android:minHeight="36dp"
+            android:minHeight="48dp"
             android:text="@string/ui_btn_redeem_points" />
     </LinearLayout>
 
@@ -51,6 +51,24 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <ScrollView android:id="@+id/guestPromo" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="20dp">
+                <FrameLayout android:layout_width="match_parent" android:layout_height="230dp"
+                    android:background="@drawable/gs_paper" android:clipToOutline="true">
+                    <com.greensteps.mobile.ui.LivingPhoto android:id="@+id/promoCover" android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:scaleType="centerCrop" android:contentDescription="@null"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:background="@drawable/gs_cover_fade" android:gravity="bottom" android:padding="20dp"
+                        android:text="Ưu đãi cho chuyến đi" android:textStyle="bold" android:textSize="25sp" android:textColor="#FFFFFF"/>
+                </FrameLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="18dp"
+                    android:text="Đăng nhập để xem mã ưu đãi đã lưu và đổi điểm từ Ví xanh." android:textSize="16sp" android:lineSpacingExtra="4dp" android:textColor="@color/gs_text_secondary"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/promoLogin" style="@style/Widget.GreenSteps.PrimaryButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đăng nhập"/>
+            </LinearLayout>
+        </ScrollView>
         <com.greensteps.mobile.ui.RevealList
             android:id="@+id/rvPromotions"
             android:layout_width="match_parent"
@@ -68,7 +86,7 @@
         <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
             android:id="@+id/tvPromoEmpty"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
             android:text="@string/ui_tv_promo_empty"

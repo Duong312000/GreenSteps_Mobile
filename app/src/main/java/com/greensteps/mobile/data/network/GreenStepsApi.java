@@ -83,6 +83,12 @@ public interface GreenStepsApi {
     @POST("notifications/user/{userId}/read-all")
     Call<BookingModels.BasicResponse> markAllNotificationsRead(@Path("userId") String userId);
 
+    @DELETE("notifications/{id}")
+    Call<BookingModels.BasicResponse> deleteNotification(@Path("id") String id);
+
+    @DELETE("notifications/user/{userId}")
+    Call<BookingModels.BasicResponse> clearNotifications(@Path("userId") String userId);
+
     // --- M03: Home, Geography & Search ---
     @GET("regions")
     Call<FullApiModels.GeographyListResponse> getRegions();
@@ -144,7 +150,7 @@ public interface GreenStepsApi {
     Call<FullApiModels.MapPlacesResponse> getPopularPlaces();
 
     @GET("maps/places/search")
-    Call<FullApiModels.MapPlacesResponse> searchMapPlaces(@Query("q") String query);
+    Call<FullApiModels.MapPlacesResponse> searchMapPlaces(@Query("query") String query);
 
     @GET("maps/places/details/{placeId}")
     Call<FullApiModels.MapPlacesResponse> getMapPlaceDetails(@Path("placeId") String placeId);
@@ -157,19 +163,25 @@ public interface GreenStepsApi {
     Call<FullApiModels.TransportListResponse> getTransportTrips();
 
     @GET("transport/trips/{id}")
-    Call<FullApiModels.TransportItem> getTransportTripDetail(@Path("id") String id);
+    Call<FullApiModels.TransportDetailResponse> getTransportTripDetail(@Path("id") String id);
 
-    @GET("transport/rentals")
+    @GET("transport/rentals?limit=100")
     Call<FullApiModels.TransportListResponse> getTransportRentals();
 
     @GET("transport/rentals/{id}")
-    Call<FullApiModels.TransportItem> getTransportRentalDetail(@Path("id") String id);
+    Call<FullApiModels.TransportDetailResponse> getTransportRentalDetail(@Path("id") String id);
+
+    @GET("transport/rentals/{id}")
+    Call<FullApiModels.TransportDetailResponse> quoteTransportRental(@Path("id") String id,@Query("pickupDate") String pickupDate,@Query("returnDate") String returnDate);
 
     @GET("transport/emissions/compare")
     Call<Map<String, Object>> compareTransportEmissions(@Query("distanceKm") double distanceKm);
 
+    @GET("transport/emissions/compare")
+    Call<Map<String,Object>> compareRentalEmissions(@Query("rentalId") String rentalId, @Query("distanceKm") double distanceKm);
+
     @POST("transport/bookings")
-    Call<BookingModels.BasicResponse> createTransportBooking(@Body FullApiModels.TransportBookingRequest body);
+    Call<FullApiModels.TransportBookingResult> createTransportBooking(@Body FullApiModels.TransportBookingRequest body);
 
     @GET("transport/bookings/me")
     Call<FullApiModels.TransportBookingsResponse> getMyTransportBookings();
@@ -185,7 +197,7 @@ public interface GreenStepsApi {
     Call<FullApiModels.FoodPlaceItem> getFoodPlaceDetail(@Path("id") String id);
 
     @POST("food/places/{id}/reservations")
-    Call<BookingModels.BasicResponse> reserveFoodPlace(@Path("id") String id, @Body FullApiModels.FoodReservationRequest body);
+    Call<FullApiModels.FoodReservationResult> reserveFoodPlace(@Path("id") String id, @Body FullApiModels.FoodReservationRequest body);
 
     // --- M08: Favorites ---
     @GET("favorites?limit=100")
@@ -198,6 +210,9 @@ public interface GreenStepsApi {
     Call<BookingModels.BasicResponse> removeFavorite(@Path("type") String type, @Path("targetId") String targetId);
 
     // --- M09: AI Chat & Schedule Editor ---
+    @POST("support/chat")
+    Call<ItineraryModels.AiChatResponse> planChat(@Body ItineraryModels.AiChatRequest body);
+
     @POST("ai/chat")
     Call<ItineraryModels.AiChatResponse> chatAi(@Body ItineraryModels.AiChatRequest body);
 
@@ -229,6 +244,9 @@ public interface GreenStepsApi {
     Call<BookingModels.BasicResponse> payItineraryWithWallet(@Body FullApiModels.PayItineraryRequest body);
 
     // --- M10: Promotions & Vouchers ---
+    @GET("partner/promotions/public")
+    Call<com.greensteps.mobile.data.model.PublicPromotion.Response> getPublicPromotions();
+
     @GET("vouchers/my")
     Call<CustomerModels.VouchersResponse> getMyVouchers();
 
@@ -342,6 +360,12 @@ public interface GreenStepsApi {
 
     @POST("community/posts")
     Call<BookingModels.BasicResponse> createCommunityPost(@Body CustomerModels.CreatePostRequest body);
+
+    @PUT("community/posts/{id}")
+    Call<BookingModels.BasicResponse> updateCommunityPost(@Path("id") String id, @Body CustomerModels.UpdateCommunityPostRequest body);
+
+    @DELETE("community/posts/{id}")
+    Call<BookingModels.BasicResponse> deleteCommunityPost(@Path("id") String id);
 
     @POST("community/posts/{id}/like")
     Call<BookingModels.BasicResponse> likeCommunityPost(@Path("id") String id);

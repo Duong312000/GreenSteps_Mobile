@@ -18,11 +18,18 @@ public class CatalogItem implements Serializable {
     @SerializedName("name_service")
     public String nameService;
     public String destination;
+    @SerializedName(value = "latitude", alternate = {"lat"})
+    public Double latitude;
+    @SerializedName(value = "longitude", alternate = {"lng"})
+    public Double longitude;
     public String days;
     public String type;
     public String style;
     public String description;
     public String image;
+    @com.google.gson.annotations.JsonAdapter(ServiceAddressAdapter.class) public String address;
+    @SerializedName("current_data") public ServiceInfo currentData;
+    public ServiceInfo.FlashSale flashSale;
 
     @SerializedName("image_url")
     public String imageUrl;
@@ -43,6 +50,25 @@ public class CatalogItem implements Serializable {
     public Boolean bookingEnabled;
 
     public boolean isTour;
+
+    public boolean isLodging() {
+        if (isTour || type == null) return false;
+        String normalized = type.trim().toLowerCase(java.util.Locale.ROOT);
+        return "lodging".equals(normalized) || "stay".equals(normalized) || "lưu trú".equals(normalized);
+    }
+    public boolean canBook() {
+        return !Boolean.FALSE.equals(bookingEnabled)
+                && (currentData == null || !Boolean.FALSE.equals(currentData.bookingEnabled)
+                && !Boolean.TRUE.equals(currentData.catalogHidden));
+    }
+    public ServiceInfo.Room roomById(String roomId) {
+        if (currentData == null || roomId == null) return null;
+        for (ServiceInfo.Room room : currentData.roomList()) if (room != null && roomId.equals(room.id)) return room;
+        return null;
+    }
+    public String flashSaleId() { return flashSale == null ? null : flashSale.id; }
+    public Double actualLatitude() { return latitude != null ? latitude : currentData == null ? null : currentData.lat; }
+    public Double actualLongitude() { return longitude != null ? longitude : currentData == null ? null : currentData.lng; }
 
     public String getDisplayTitle() {
         if (title != null && !title.trim().isEmpty()) return title.trim();
@@ -111,6 +137,11 @@ public class CatalogItem implements Serializable {
             this.name = parsed.name;
             this.nameService = parsed.nameService;
             this.destination = parsed.destination;
+            this.latitude = parsed.latitude;
+            this.longitude = parsed.longitude;
+            this.address = parsed.address;
+            this.currentData = parsed.currentData;
+            this.flashSale = parsed.flashSale;
             this.days = parsed.days;
             this.type = parsed.type;
             this.style = parsed.style;

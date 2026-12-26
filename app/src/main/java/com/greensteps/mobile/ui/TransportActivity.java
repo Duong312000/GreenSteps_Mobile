@@ -58,11 +58,11 @@ public class TransportActivity extends AppCompatActivity {
                 if (mode == 2) {
                     FullApiModels.TransportBookingItem b = bookingItems.get(position);
                     holder.b.tvTransportTitle.setText(FormatUtils.safeText(b.title, "Vé xe #" + b.id));
-                    holder.b.tvTransportSubtitle.setText(FormatUtils.safeText(b.date, "") + " • " + FormatUtils.safeText(b.status, "pending"));
+                    holder.b.tvTransportSubtitle.setText(RidePlan.display(b.date) + " · " + RidePlan.status(b.status));
                     holder.b.tvTransportPrice.setText(b.amount != null ? FormatUtils.formatVnd(b.amount) : "Đã đặt");
                     Glide.with(holder.itemView).clear(holder.b.ivTransportThumb);
                     holder.b.ivTransportThumb.setVisibility(View.GONE);
-                    holder.b.btnTransportAction.setVisibility(View.VISIBLE);
+                    holder.b.btnTransportAction.setVisibility(b.can_cancel && b.id != null ? View.VISIBLE : View.GONE);
                     holder.b.btnTransportAction.setText("Hủy vé");
                     holder.b.btnTransportAction.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(TransportActivity.this)
                             .setTitle("Hủy vé xe này?").setMessage(b.title)
@@ -72,14 +72,19 @@ public class TransportActivity extends AppCompatActivity {
                     FullApiModels.TransportItem t = transportItems.get(position);
                     holder.b.tvTransportTitle.setText(t.getDisplayTitle());
                     holder.b.tvTransportSubtitle.setText(t.getDisplaySubtitle());
-                    holder.b.tvTransportPrice.setText(FormatUtils.formatVnd(t.getPriceValue()));
+                    holder.b.tvTransportPrice.setText(FormatUtils.formatVnd(t.getPriceValue()) + (mode == 1 ? " / ngày" : " / vé"));
                     holder.b.btnTransportAction.setVisibility(View.GONE);
                     String img = t.getDisplayImage();
-                    holder.b.ivTransportThumb.setVisibility(img.isEmpty() ? View.GONE : View.VISIBLE);
+                    String area = t.getDisplaySubtitle();
+                    int landscape = area == null ? 0 : area.contains("Đà Lạt") ? R.drawable.gs_dalat :
+                            area.contains("Hội An") ? R.drawable.gs_hoian : area.contains("Đà Nẵng") ? R.drawable.gs_danang :
+                            area.contains("Phú Yên") ? R.drawable.gs_coast : 0;
+                    holder.b.ivTransportThumb.setVisibility(View.VISIBLE);
+                    holder.b.ivTransportThumb.setContentDescription(img.isEmpty() ? "Minh họa khu vực " + area : t.getDisplayTitle());
                     Glide.with(TransportActivity.this)
-                            .load(img.isEmpty() ? null : img)
+                            .load(img.isEmpty() ? Integer.valueOf(landscape == 0 ? R.drawable.gs_horizon : landscape) : (Object) img)
                             .placeholder(R.color.gs_surface_subtle)
-                            .error(R.color.gs_surface_subtle)
+                            .error(R.drawable.gs_horizon)
                             .centerCrop()
                             .transition(Motion.photoFade()).into(holder.b.ivTransportThumb);
                     holder.itemView.setOnClickListener(v -> {
@@ -119,13 +124,53 @@ public class TransportActivity extends AppCompatActivity {
         });
 
         if (getIntent().getBooleanExtra("orders",false)) binding.cgTransport.check(R.id.chipMyTransportBookings);
-        else loadTrips();
+        else binding.cgTransport.check(R.id.chipRentals);
     }
 
     private int requestVersion;
+    private String areaFilter;
+    private final androidx.activity.result.ActivityResultLauncher<Intent> login = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (mode == 2) loadMyBookings();
+            });
+
+    private void showRentals(List<FullApiModels.TransportItem> list) {
+        java.util.LinkedHashSet<String> areas = new java.util.LinkedHashSet<>();
+        areas.add(null);
+        for (FullApiModels.TransportItem item : list)
+            if (item.pickupLocation != null && !item.pickupLocation.trim().isEmpty()) areas.add(item.pickupLocation);
+        if (!areas.contains(areaFilter)) areaFilter = null;
+        binding.areas.removeAllViews();
+        for (String area : areas) {
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(area == null ? "Tất cả" : area);
+            chip.setCheckable(true);
+            binding.areas.addView(chip);
+            chip.setChecked(java.util.Objects.equals(area,areaFilter));
+            chip.setOnClickListener(v -> {
+                areaFilter = area;
+                applyArea(list);
+            });
+        }
+        binding.areaScroll.setVisibility(areas.size() > 2 ? View.VISIBLE : View.GONE);
+        applyArea(list);
+    }
+
+    private void applyArea(List<FullApiModels.TransportItem> list) {
+        transportItems.clear();
+        for (FullApiModels.TransportItem item : list)
+            if (areaFilter == null || areaFilter.equals(item.pickupLocation)) transportItems.add(item);
+        if (areaFilter == null) java.util.Collections.sort(transportItems, (a,b) ->
+                String.valueOf(a.pickupLocation).compareToIgnoreCase(String.valueOf(b.pickupLocation)));
+        adapter.notifyDataSetChanged();
+        binding.rvTransport.scrollToPosition(0);
+    }
 
     private void loadTrips() {
         int version = ++requestVersion;
+        binding.areaScroll.setVisibility(View.GONE);
+        binding.tvTransportEmpty.setOnClickListener(null);
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
@@ -148,7 +193,8 @@ public class TransportActivity extends AppCompatActivity {
                     if (list != null) transportItems.addAll(list);
                 }
                 adapter.notifyDataSetChanged();
-                binding.tvTransportEmpty.setText("Chưa có chuyến xe xanh khả dụng.");
+                binding.tvTransportEmpty.setText("Chưa có chuyến theo tuyến. Chạm để xem xe thuê →");
+                binding.tvTransportEmpty.setOnClickListener(v -> binding.cgTransport.check(R.id.chipRentals));
                 binding.tvTransportEmpty.setVisibility(transportItems.isEmpty() ? View.VISIBLE : View.GONE);
             }
 
@@ -162,6 +208,8 @@ public class TransportActivity extends AppCompatActivity {
 
     private void loadRentals() {
         int version = ++requestVersion;
+        binding.areaScroll.setVisibility(View.GONE);
+        binding.tvTransportEmpty.setOnClickListener(null);
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
@@ -181,9 +229,8 @@ public class TransportActivity extends AppCompatActivity {
                 {
                     List<FullApiModels.TransportItem> list = response.body().rentals != null
                             ? response.body().rentals : response.body().data;
-                    if (list != null) transportItems.addAll(list);
+                    if (list != null) showRentals(list);
                 }
-                adapter.notifyDataSetChanged();
                 binding.tvTransportEmpty.setText("Chưa có xe thuê khả dụng.");
                 binding.tvTransportEmpty.setVisibility(transportItems.isEmpty() ? View.VISIBLE : View.GONE);
             }
@@ -198,11 +245,20 @@ public class TransportActivity extends AppCompatActivity {
 
     private void loadMyBookings() {
         int version = ++requestVersion;
+        binding.areaScroll.setVisibility(View.GONE);
+        binding.tvTransportEmpty.setOnClickListener(null);
         transportItems.clear();
         bookingItems.clear();
         adapter.notifyDataSetChanged();
         ListFeedback.loading(binding.tvTransportEmpty, binding.pbTransport);
         binding.tvTransportEmpty.setVisibility(View.GONE);
+        if (!new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn()) {
+            binding.pbTransport.setVisibility(View.GONE);
+            binding.tvTransportEmpty.setText("Đăng nhập để xem vé và đơn thuê xe  →");
+            binding.tvTransportEmpty.setVisibility(View.VISIBLE);
+            binding.tvTransportEmpty.setOnClickListener(v -> login.launch(new Intent(this,AuthActivity.class)));
+            return;
+        }
         ApiClient.get(this).getMyTransportBookings().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<FullApiModels.TransportBookingsResponse> call,

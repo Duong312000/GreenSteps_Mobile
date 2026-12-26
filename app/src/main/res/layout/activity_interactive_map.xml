@@ -21,7 +21,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content" android:minHeight="52dp"
             android:background="@drawable/bg_pill_search"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -43,7 +43,7 @@
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="@string/ui_et_map_search_hint"
+                android:hint="Tìm địa điểm" android:maxLength="200" android:selectAllOnFocus="true"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
@@ -54,13 +54,31 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDrawRoute"
                 style="@style/Widget.GreenSteps.OutlinedButton"
-                android:layout_width="wrap_content"
+                android:layout_width="wrap_content" android:paddingHorizontal="12dp"
                 android:layout_height="wrap_content"
-                android:minHeight="34dp"
+                android:minHeight="48dp"
                 android:text="@string/ui_btn_draw_route"
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <TextView android:id="@+id/fromPlace" android:visibility="gone" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp"
+            android:paddingHorizontal="14dp" android:layout_marginTop="6dp" android:background="@drawable/gs_mist"
+            android:textColor="@color/gs_primary" android:textStyle="bold" android:maxLines="2" android:ellipsize="middle"/>
+        <TextView android:id="@+id/searchStatus" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="14dp"
+            android:background="@drawable/gs_paper" android:textColor="@color/gs_primary"
+            android:textSize="14sp" android:textStyle="bold" android:visibility="gone"
+            android:accessibilityLiveRegion="polite"/>
+        <HorizontalScrollView android:id="@+id/travelModes"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:background="@drawable/gs_paper"
+            android:visibility="gone" android:scrollbars="none">
+            <LinearLayout android:id="@+id/modeRow" android:orientation="horizontal"
+                android:paddingHorizontal="4dp" android:gravity="center_vertical"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        </HorizontalScrollView>
         <TextView
             android:id="@+id/tvRouteSummary"
             android:layout_width="wrap_content"
@@ -68,15 +86,21 @@
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_badge_gstc"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:text="@string/ui_tv_route_summary"
+            android:minHeight="48dp" android:gravity="center_vertical" android:accessibilityLiveRegion="polite" android:textStyle="bold" android:text="@string/ui_tv_route_summary"
             android:textColor="@color/gs_primary"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
 
+    <HorizontalScrollView android:id="@+id/mapCards" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_gravity="bottom" android:scrollbars="none"
+        android:visibility="gone" android:paddingBottom="12dp">
+        <LinearLayout android:id="@+id/mapRow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp" android:orientation="horizontal"/>
+    </HorizontalScrollView>
     <!-- Bottom Floating Place Preview Card -->
     <LinearLayout
         android:id="@+id/panelPlacePreview"
@@ -116,7 +140,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:text="@string/ui_tv_map_place_title"
                     android:textColor="@color/gs_text_primary"
                     android:textSize="16sp"
@@ -132,9 +156,17 @@
                     android:text="@string/ui_tv_map_place_info"
                     android:textColor="@color/gs_text_secondary"
                     android:textSize="12sp" />
+                <TextView android:id="@+id/placeHours" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone"
+                    android:gravity="center_vertical" android:textStyle="bold"
+                    android:textColor="@color/gs_primary" android:textSize="13sp"/>
             </LinearLayout>
         </LinearLayout>
 
+        <TextView android:id="@+id/addressWarning" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:padding="12dp" android:minHeight="48dp"
+            android:background="@drawable/gs_mist" android:textColor="@color/gs_text_primary"
+            android:textSize="14sp" android:visibility="gone" android:textStyle="bold" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -147,7 +179,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:text="@string/ui_btn_map_route_to_here" />
 
             <com.google.android.material.button.MaterialButton
@@ -157,8 +189,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:text="@string/ui_btn_map_open_itinerary" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/startHere" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="center" android:minHeight="48dp"
+            android:text="Đi từ đây" android:textColor="@color/gs_primary" android:textStyle="bold"
+            android:background="?attr/selectableItemBackground"/>
+        <TextView android:id="@+id/backToPlaces" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:gravity="center" android:textColor="@color/gs_primary"
+            android:text="Xem điểm khác" android:background="?attr/selectableItemBackground"/>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

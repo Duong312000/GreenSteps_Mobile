@@ -40,10 +40,19 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         com.greensteps.mobile.util.InsetsHelper.applyTopInset(binding.fragmentContainer);
         com.greensteps.mobile.util.InsetsHelper.applyBottomInset(binding.bottomNav);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (root, insets) -> {
+            int ime = androidx.core.view.WindowInsetsCompat.Type.ime();
+            boolean typing = insets.isVisible(ime);
+            binding.bottomNav.setVisibility(typing ? View.GONE : View.VISIBLE);
+            int bottom = typing ? insets.getInsets(ime).bottom : 0;
+            if (root.getPaddingBottom() != bottom) root.setPadding(0, 0, 0, bottom);
+            return insets;
+        });
 
         NotificationHelper.ensureChannel(this);
         if (new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn()) requestNotificationPermissionIfNeeded();
@@ -113,9 +122,25 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
     void showPlanner() {
         Fragment previous = getSupportFragmentManager().getPrimaryNavigationFragment();
         String destination = previous instanceof HomeFragment ? ((HomeFragment) previous).selectedDestination() : null;
+        showPlanner(destination);
+    }
+
+    void showPlanner(String destination) {
         binding.bottomNav.setSelectedItemId(R.id.nav_itinerary);
         Fragment next = getSupportFragmentManager().getPrimaryNavigationFragment();
         if (next instanceof ItineraryFragment) ((ItineraryFragment) next).suggestDestination(destination);
+    }
+
+    void showStopPlanner(String city, String stop, String json) {
+        showPlanner(city);
+        Fragment next = getSupportFragmentManager().getPrimaryNavigationFragment();
+        if (next instanceof ItineraryFragment) ((ItineraryFragment)next).suggestStop(stop,json);
+    }
+
+    void showFoodPlanner(String city, String stop, String json) {
+        showPlanner(city);
+        Fragment next = getSupportFragmentManager().getPrimaryNavigationFragment();
+        if (next instanceof ItineraryFragment) ((ItineraryFragment)next).suggestMeal(stop,json);
     }
 
     void showChallenge() {

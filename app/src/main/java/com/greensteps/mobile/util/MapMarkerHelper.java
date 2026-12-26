@@ -25,11 +25,22 @@ public final class MapMarkerHelper {
         TextView tvIdx = view.findViewById(R.id.tvMarkerIndex);
         TextView tvLabel = view.findViewById(R.id.tvMarkerLabel);
 
+        if (label == null) tvLabel.setVisibility(View.GONE);
         iv.setVisibility(View.GONE);
         tvIdx.setVisibility(View.VISIBLE);
         tvIdx.setText(String.valueOf(index));
         tvLabel.setText(FormatUtils.safeText(label, "Điểm #" + index));
 
+        return viewToDrawable(ctx, view);
+    }
+
+    public static Drawable createGroupPin(Context ctx, int count) {
+        View view = LayoutInflater.from(ctx).inflate(R.layout.view_map_marker, null, false);
+        TextView number = view.findViewById(R.id.tvMarkerIndex);
+        number.setText("×" + count);
+        number.setVisibility(View.VISIBLE);
+        view.findViewById(R.id.ivMarkerPhoto).setVisibility(View.GONE);
+        view.findViewById(R.id.tvMarkerLabel).setVisibility(View.GONE);
         return viewToDrawable(ctx, view);
     }
 

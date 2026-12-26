@@ -18,6 +18,17 @@
         android:textSize="24sp"
         android:textStyle="bold" />
 
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Loại bài đăng" android:textStyle="bold"/>
+    <Spinner android:id="@+id/postType" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="Loại bài đăng"/>
+    <EditText android:id="@+id/postLocation" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLength="160" android:singleLine="true" android:hint="Địa điểm (không bắt buộc)"/>
+    <EditText android:id="@+id/postHashtags" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:hint="Hashtag (cách nhau bằng khoảng trắng)"/>
+    <LinearLayout android:id="@+id/itineraryAttachment" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickItinerary" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chọn lịch trình từ tài khoản"/>
+        <TextView android:id="@+id/attachedItinerary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chưa chọn lịch trình"/>
+        <CheckBox android:id="@+id/allowClone" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cho phép sao chép lịch trình"/>
+        <CheckBox android:id="@+id/allowCollab" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cho phép đề nghị cộng tác"/>
+    </LinearLayout>
+
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
@@ -62,6 +73,7 @@
             android:layout_gravity="end|bottom" android:layout_margin="10dp" android:gravity="center"
             android:background="@drawable/gs_glass" android:paddingHorizontal="16dp" android:textColor="#FFFFFF" android:text="Gỡ ảnh"/>
     </FrameLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/nextPhoto" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ảnh tiếp theo" android:visibility="gone"/>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -72,7 +84,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPickMedia"
             style="@style/Widget.GreenSteps.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
             android:layout_height="wrap_content"
             android:text="@string/ui_btn_pick_media" />
 

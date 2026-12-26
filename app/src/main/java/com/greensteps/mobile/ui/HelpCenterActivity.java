@@ -41,8 +41,42 @@ public class HelpCenterActivity extends AppCompatActivity {
             startActivity(lookup);
         });
 
+        installGuides();
         loadGstcCriteria();
         loadCommunityStandards();
+    }
+
+    private void installGuides() {
+        android.widget.LinearLayout parent = (android.widget.LinearLayout) binding.tvHelpGstc.getParent();
+        android.widget.LinearLayout guides = new android.widget.LinearLayout(this);
+        guides.setOrientation(android.widget.LinearLayout.VERTICAL);
+        parent.addView(guides,0);
+        android.widget.EditText search = new android.widget.EditText(this);
+        search.setSingleLine(true); search.setHint("T\u00ecm h\u01b0\u1edbng d\u1eabn"); guides.addView(search);
+        android.widget.Spinner topics = new android.widget.Spinner(this);
+        java.util.List<String> titles = new java.util.ArrayList<>(); titles.add("T\u1ea5t c\u1ea3 ch\u1ee7 \u0111\u1ec1");
+        for(var t:HelpGuideCatalog.TOPICS) titles.add(t.title);
+        var choices = new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,titles);
+        topics.setAdapter(choices); guides.addView(topics);
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(this); rows.setOrientation(android.widget.LinearLayout.VERTICAL); guides.addView(rows);
+        Runnable render = () -> {
+            rows.removeAllViews(); int index=topics.getSelectedItemPosition();
+            var articles=HelpGuideCatalog.search(search.getText().toString(),index>0?HelpGuideCatalog.TOPICS[index-1].id:"");
+            if(articles.isEmpty()) { android.widget.TextView empty=new android.widget.TextView(this);empty.setText("Kh\u00f4ng t\u00ecm th\u1ea5y h\u01b0\u1edbng d\u1eabn ph\u00f9 h\u1ee3p."); rows.addView(empty); }
+            for(var article:articles) {
+                android.widget.TextView item=new android.widget.TextView(this); item.setText(article.title+"\n"+article.summary); item.setTextSize(15); item.setPadding(12,20,12,20); item.setBackgroundResource(com.greensteps.mobile.R.drawable.bg_surface_hairline); rows.addView(item);
+                item.setOnClickListener(v -> {
+                    StringBuilder body=new StringBuilder(); for(var section:article.sections) {
+                        if(body.length()>0) body.append("\n\n"); body.append(section.heading).append("\n").append(section.body);
+                        if(section.steps!=null) for(int n=0;n<section.steps.length;n++) body.append("\n").append(n+1).append(". ").append(section.steps[n]);
+                    }
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle(article.title).setMessage(body).setPositiveButton("OK",null).show();
+                });
+            }
+        };
+        search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){} public void onTextChanged(CharSequence s,int start,int before,int count){render.run();} public void afterTextChanged(android.text.Editable s){}});
+        topics.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){render.run();} public void onNothingSelected(android.widget.AdapterView<?> p){render.run();}});
+        render.run();
     }
 
     private void loadGstcCriteria() {

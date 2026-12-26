@@ -14,6 +14,9 @@
         android:theme="@style/Theme.GreenSteps"
         android:usesCleartextTraffic="false">
 
+        <meta-data android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_ANDROID_API_KEY}" />
+
         <activity
             android:name=".ui.SplashActivity"
             android:theme="@style/Theme.GreenSteps.Launch"
@@ -25,7 +28,7 @@
         </activity>
 
         <activity android:name=".ui.AuthActivity" android:exported="false" />
-        <activity android:name=".ui.MainActivity" android:exported="false" />
+        <activity android:name=".ui.MainActivity" android:windowSoftInputMode="adjustResize" android:exported="false" />
         <activity android:name=".ui.ServiceDetailActivity" android:exported="false" />
         <activity android:name=".ui.BookingCheckoutActivity" android:exported="false" />
         <activity android:name=".ui.SepayPaymentActivity" android:exported="false" />
