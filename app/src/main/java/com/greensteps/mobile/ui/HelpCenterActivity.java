@@ -31,10 +31,8 @@ public class HelpCenterActivity extends AppCompatActivity {
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        binding.tvHelpContact.setOnClickListener(v -> {
-            Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:19006868"));
-            startActivity(dial);
-        });
+        binding.tvHelpContact.setOnClickListener(v -> openBookingLookup());
+        loadSupportContact();
 
         binding.tvHelpCancellation.setOnClickListener(v -> {
             Intent lookup = new Intent(this, BookingLookupActivity.class);
@@ -44,6 +42,42 @@ public class HelpCenterActivity extends AppCompatActivity {
         installGuides();
         loadGstcCriteria();
         loadCommunityStandards();
+    }
+
+    private void openBookingLookup(){
+        startActivity(new Intent(this,BookingLookupActivity.class));
+    }
+    private void loadSupportContact(){
+        ApiClient.get(this).supportContact().enqueue(new Callback<FullApiModels.SupportContactResponse>(){
+            @Override public void onResponse(@NonNull Call<FullApiModels.SupportContactResponse> call,
+                                               @NonNull Response<FullApiModels.SupportContactResponse> response){
+                if(isDestroyed()||isFinishing()||!response.isSuccessful()||response.body()==null||!response.body().available)return;
+                var contact=response.body();
+                String phone=contact.phone!=null&&contact.phone.matches("\\+?[0-9]{7,15}")?contact.phone:null;
+                String email=contact.email!=null&&android.util.Patterns.EMAIL_ADDRESS.matcher(contact.email).matches()?contact.email:null;
+                if(phone==null&&email==null)return;
+                String text="Li\u00ean h\u1ec7 h\u1ed7 tr\u1ee3";
+                if(phone!=null)text+="\n\u0110i\u1ec7n tho\u1ea1i: "+phone;
+                if(email!=null)text+="\nEmail: "+email;
+                if(contact.hours!=null&&!contact.hours.isBlank())text+="\n"+contact.hours;
+                binding.tvHelpContact.setText(text);
+                binding.tvHelpContact.setOnClickListener(v->{
+                    java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+                    java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+                    if(phone!=null){labels.add("G\u1ecdi h\u1ed7 tr\u1ee3");actions.add(()->openContactIntent(new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",phone,null))));}
+                    if(email!=null){labels.add("So\u1ea1n email");actions.add(()->openContactIntent(new Intent(Intent.ACTION_SENDTO,Uri.fromParts("mailto",email,null))));}
+                    labels.add("Tra c\u1ee9u \u0111\u01a1n");actions.add(HelpCenterActivity.this::openBookingLookup);
+                    new androidx.appcompat.app.AlertDialog.Builder(HelpCenterActivity.this).setTitle("Li\u00ean h\u1ec7 h\u1ed7 tr\u1ee3")
+                            .setItems(labels.toArray(new String[0]),(d,w)->actions.get(w).run()).setNegativeButton("H\u1ee7y",null).show();
+                });
+            }
+            @Override public void onFailure(@NonNull Call<FullApiModels.SupportContactResponse> call,@NonNull Throwable error){}
+        });
+    }
+    private void openContactIntent(Intent i){
+        try{startActivity(i);}catch(android.content.ActivityNotFoundException error){
+            Toast.makeText(this,"Thi\u1ebft b\u1ecb ch\u01b0a c\u00f3 \u1ee9ng d\u1ee5ng ph\u00f9 h\u1ee3p.",Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void installGuides() {

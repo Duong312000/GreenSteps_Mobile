@@ -9,6 +9,7 @@ public final class ItineraryModels {
 
     public static class ItineraryItem {
         public transient boolean localOnly;
+        @com.google.gson.annotations.SerializedName(value="imageUrl", alternate={"image_url","image","coverImage"}) public String imageUrl;
         public String id;
         @com.google.gson.annotations.SerializedName(value="title", alternate={"name"}) public String title;
         public String destination;
@@ -26,6 +27,9 @@ public final class ItineraryModels {
         public Plan plannerState;
         public List<Trip> currentTours;
         public List<Map<String, String>> history;
+        public List<Map<String, Object>> currentActivities;
+        public Map<String,Object> companionContext;
+        public Boolean agentMode;
 
         public AiChatRequest(String message) {
             this.message = message;
@@ -67,6 +71,7 @@ public final class ItineraryModels {
     public static class Stop {
         public String time, name, serviceId, type;
         public boolean verified;
+        public Double cost, carbon;
     }
 
     public static class Plan {
@@ -88,6 +93,9 @@ public final class ItineraryModels {
         }
     }
 
+    public static class CompanionAction { public String type,label; }
+    public static class AppAction { public String type,label,mode; public Boolean requiresConfirmation; public com.google.gson.JsonObject args; }
+    public static class AgentPlan { public String status,source,reason; }
     public static class AiChatResponse {
         public List<Trip> tours;
         public Plan itinerary;
@@ -97,6 +105,13 @@ public final class ItineraryModels {
         public String reply;
         public String message;
         public String answer;
+        public String action;
+        public JsonElement recommendation;
+        public Boolean contextUsed;
+        public List<CompanionAction> companionActions;
+        public List<AppAction> appActions;
+        public AgentPlan agentPlan;
+        public transient java.util.Set<String> openedAppActions=new java.util.HashSet<>();
 
         public String getBestReply() {
             if (reply != null && !reply.trim().isEmpty()) return reply.trim();

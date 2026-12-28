@@ -81,4 +81,8 @@
     <string name="edit_tour_opening">Đang mở lịch trình…</string>
     <string name="edit_tour_wait">Đang tải lịch trình, vui lòng thử lại sau.</string>
     <string name="edit_tour_failed">Chưa xác nhận được bản sao lịch trình. Thử lại để tiếp tục.</string>
+    <string name="catalog_updating">Đang cập nhật trải nghiệm mới…</string>
+    <string name="catalog_unavailable">Chưa tải được danh mục</string>
+    <string name="catalog_offline">Bạn đang ngoại tuyến</string>
+    <string name="catalog_no_matches">Chưa tìm thấy trải nghiệm phù hợp</string>
 </resources>

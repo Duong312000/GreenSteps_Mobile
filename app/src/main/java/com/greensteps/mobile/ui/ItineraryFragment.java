@@ -60,6 +60,7 @@ public class ItineraryFragment extends Fragment {
 
             @Override
             public void onOpenDetail(ItineraryModels.ItineraryItem item) {
+                EnvironmentVisuals.activateContext(requireContext(),EnvironmentVisuals.itineraryContext(item.title,item.destination));
                 android.content.Intent i = new android.content.Intent(requireContext(), ScheduleEditorActivity.class);
                 i.putExtra("id", item.id);
                 i.putExtra("title", item.title);
@@ -71,8 +72,9 @@ public class ItineraryFragment extends Fragment {
             }
         });
 
-        binding.rvItineraries.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2));
+        binding.rvItineraries.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvItineraries.setAdapter(adapter);
+
 
         binding.chat.chatHeader.setVisibility(View.GONE);
         chat = new AiChatActivity.Panel((androidx.appcompat.app.AppCompatActivity) requireActivity(), binding.chat,
@@ -111,6 +113,7 @@ public class ItineraryFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         if (binding != null && binding.plans.getVisibility() == View.VISIBLE) loadItineraries();
+        if (chat != null) chat.refreshLatestDraft();
     }
 
     void suggestDestination(String name) {
@@ -129,7 +132,7 @@ public class ItineraryFragment extends Fragment {
 
     private android.app.Dialog createSheet;
 
-    private void openCreateDialog() { openCreateDialog(null); }
+    void openCreateDialog() { if (createSheet == null || !createSheet.isShowing()) openCreateDialog(null); }
 
     private void openCreateDialog(ItineraryModels.Plan plan) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
@@ -239,6 +242,18 @@ public class ItineraryFragment extends Fragment {
 
     private void deleteItinerary(ItineraryModels.ItineraryItem item) {
         if (item.id == null) return;
+        var workspace=com.greensteps.mobile.data.local.TripWorkspace.open(requireContext(),
+                com.greensteps.mobile.data.local.TripWorkspace.intent(requireContext(),TripOverviewActivity.class,item.id,item.localOnly));
+        if(workspace!=null&&workspace.hasPrivateRecords()){
+            if(item.localOnly)new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Lưu trữ chuyến đi?")
+                    .setMessage("Chuyến đi có chi tiêu, checklist, tiến độ hoặc nhật ký đã lưu. Lưu trữ để bảo toàn toàn bộ dữ liệu; có thể khôi phục từ Chuyến đi của tôi.")
+                    .setNegativeButton("Hủy",null).setPositiveButton("Lưu trữ",(d,w)->{boolean ok=new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext()).setArchived(item.id,true);android.widget.Toast.makeText(requireContext(),ok?"Đã lưu trữ chuyến đi":"Chưa lưu trữ được",android.widget.Toast.LENGTH_SHORT).show();loadItineraries();}).show();
+            else new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Chuyến đi có dữ liệu riêng trên máy")
+                    .setMessage("Hãy xuất hoặc xử lý các dữ liệu riêng trước khi xóa lịch tài khoản. Chưa xóa để tránh mất quyền mở kỷ niệm và sổ chi tiêu.")
+                    .setPositiveButton("Mở chuyến đi",(d,w)->startActivity(com.greensteps.mobile.data.local.TripWorkspace.intent(requireContext(),TripOverviewActivity.class,item.id,false)))
+                    .setNegativeButton("Đóng",null).show();
+            return;
+        }
         if (item.localOnly) {
             boolean ok = new com.greensteps.mobile.data.local.LocalTourDraftStore(requireContext()).delete(item.id);
             android.widget.Toast.makeText(requireContext(),ok ? "Đã xóa bản nháp trên máy" : "Chưa xóa được bản nháp",android.widget.Toast.LENGTH_SHORT).show();
@@ -250,8 +265,12 @@ public class ItineraryFragment extends Fragment {
             public void onResponse(@NonNull Call<com.greensteps.mobile.data.model.BookingModels.BasicResponse> call,
                                    @NonNull Response<com.greensteps.mobile.data.model.BookingModels.BasicResponse> response) {
                 if (getContext() != null && response.isSuccessful()) {
+                if(sessionManager.isLoggedIn())new com.greensteps.mobile.data.local.TripHubCache(requireContext()).invalidateTrip("account:"+sessionManager.getUserId(),item.id);
                     android.widget.Toast.makeText(requireContext(), "Đã xóa lịch trình", android.widget.Toast.LENGTH_SHORT).show();
                     loadItineraries();
+                } else if (getContext() != null) {
+                    String reason = response.code() == 409 ? "Kh\u00f4ng th\u1ec3 x\u00f3a chuy\u1ebfn c\u00f2n d\u1eef li\u1ec7u nh\u00f3m ho\u1eb7c \u0111\u01a1n \u0111\u1eb7t." : "Ch\u01b0a x\u00f3a \u0111\u01b0\u1ee3c l\u1ecbch tr\u00ecnh.";
+                    android.widget.Toast.makeText(requireContext(), reason, android.widget.Toast.LENGTH_LONG).show();
                 }
             }
 

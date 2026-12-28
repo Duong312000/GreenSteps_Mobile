@@ -11,8 +11,36 @@ if (mapsLocalFile.exists()) {
 def mapsAndroidKey = (System.getenv('GREENSTEPS_ANDROID_MAPS_KEY')
         ?: mapsLocal.getProperty('MAPS_ANDROID_API_KEY', '')).trim()
 
+
+// Keep the existing production origin fixed. Staging may only target an explicitly
+// configured, separate HTTPS origin. Missing config is deliberately non-routable.
+def productionOrigin = 'https://greensteps-backend.vercel.app/'
+def stagingRaw = (System.getenv('GREENSTEPS_STAGING_BASE_URL')
+        ?: mapsLocal.getProperty('STAGING_BASE_URL', '')).trim()
+def stagingOrigin = 'https://staging-not-configured.invalid/'
+if (!stagingRaw.isEmpty()) {
+    URI uri
+    try { uri = new URI(stagingRaw) }
+    catch (Exception ignored) { throw new GradleException('STAGING_BASE_URL must be a valid HTTPS origin') }
+    if (!'https'.equalsIgnoreCase(uri.scheme) || !uri.host || uri.userInfo != null
+            || uri.query != null || uri.fragment != null || !(uri.path in ['', '/'])
+            || uri.host.endsWith('.') || uri.port == 0 || uri.port > 65535
+            || uri.host.equalsIgnoreCase(new URI(productionOrigin).host)) {
+        throw new GradleException('STAGING_BASE_URL must use a separate HTTPS origin without credentials, path, or query')
+    }
+    stagingOrigin = new URI('https', null, uri.host.toLowerCase(java.util.Locale.ROOT), uri.port, '/', null, null).toString()
+}
+def allowStagingWrites = (System.getenv('GREENSTEPS_STAGING_ALLOW_WRITES')
+        ?: mapsLocal.getProperty('STAGING_ALLOW_WRITES', 'false')).equalsIgnoreCase('true')
+def releaseDiagnostics = (System.getenv('GREENSTEPS_RELEASE_DIAGNOSTICS')
+        ?: mapsLocal.getProperty('RELEASE_DIAGNOSTICS', 'false')).equalsIgnoreCase('true')
+def stagingMapsKey = (System.getenv('GREENSTEPS_STAGING_ANDROID_MAPS_KEY')
+        ?: mapsLocal.getProperty('STAGING_MAPS_ANDROID_API_KEY', '')).trim()
+
 android {
     namespace 'com.greensteps.mobile'
+    // Isolated QA test APK only; normal Gradle builds retain debug instrumentation.
+    if (System.getenv('GREENSTEPS_QA_TEST_STAGING') == 'true') testBuildType 'staging'
     compileSdk 37
     buildToolsVersion '36.0.0'
 
@@ -24,6 +52,12 @@ android {
         versionName "1.0.0"
 
         manifestPlaceholders = [MAPS_ANDROID_API_KEY: mapsAndroidKey]
+        buildConfigField 'String', 'API_ORIGIN', '"' + productionOrigin + '"'
+        buildConfigField 'boolean', 'STAGING', 'false'
+        buildConfigField 'boolean', 'PILOT_CHECKOUT', (System.getenv('GREENSTEPS_PILOT_CHECKOUT') ?: 'false').equalsIgnoreCase('true').toString()
+        buildConfigField 'boolean', 'STAGING_CONFIGURED', 'false'
+        buildConfigField 'boolean', 'STAGING_ALLOW_WRITES', 'false'
+        buildConfigField 'boolean', 'LOCAL_DIAGNOSTICS', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -32,15 +66,32 @@ android {
             def ksFile = file("../keystore/greensteps-release.jks")
             if (ksFile.exists()) {
                 storeFile ksFile
-                storePassword System.getenv("GREENSTEPS_STORE_PASS") ?: "greensteps123"
-                keyAlias System.getenv("GREENSTEPS_KEY_ALIAS") ?: "greensteps"
-                keyPassword System.getenv("GREENSTEPS_KEY_PASS") ?: "greensteps123"
+                storePassword System.getenv("GREENSTEPS_STORE_PASS")
+                keyAlias System.getenv("GREENSTEPS_KEY_ALIAS")
+                keyPassword System.getenv("GREENSTEPS_KEY_PASS")
             }
         }
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'boolean', 'LOCAL_DIAGNOSTICS', 'true'
+        }
+        staging {
+            initWith debug
+            applicationIdSuffix '.staging'
+            versionNameSuffix '-staging'
+            matchingFallbacks = ['debug']
+            manifestPlaceholders = [MAPS_ANDROID_API_KEY: stagingMapsKey]
+            buildConfigField 'String', 'API_ORIGIN', '"' + stagingOrigin + '"'
+            buildConfigField 'boolean', 'STAGING', 'true'
+            buildConfigField 'boolean', 'PILOT_CHECKOUT', 'true'
+            buildConfigField 'boolean', 'STAGING_CONFIGURED', (!stagingRaw.isEmpty()).toString()
+            buildConfigField 'boolean', 'STAGING_ALLOW_WRITES', allowStagingWrites.toString()
+            buildConfigField 'boolean', 'LOCAL_DIAGNOSTICS', 'true'
+        }
         release {
+            buildConfigField 'boolean', 'LOCAL_DIAGNOSTICS', releaseDiagnostics.toString()
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (file("../keystore/greensteps-release.jks").exists()) {
@@ -56,6 +107,8 @@ android {
 
     buildFeatures {
         viewBinding true
+        dataBinding true
+        buildConfig true
     }
 }
 
@@ -71,6 +124,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 
     implementation 'com.github.bumptech.glide:glide:4.16.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'org.osmdroid:osmdroid-android:6.1.20'
     implementation 'com.google.android.gms:play-services-maps:20.1.0'
 

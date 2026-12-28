@@ -8,6 +8,9 @@ final class ListFeedback {
     private ListFeedback() {}
 
     static void loading(TextView label, View progress) {
+        label.animate().cancel();
+        label.setAlpha(1f);
+        label.setTranslationY(0f);
         label.setOnClickListener(null);
         label.setClickable(false);
         label.setVisibility(View.GONE);
@@ -19,6 +22,7 @@ final class ListFeedback {
         label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         label.setText(label.getResources().getString(R.string.list_issue, subject));
         label.setVisibility(View.VISIBLE);
+        if (Motion.ambientAllowed(label)) Motion.rise(label);
         label.setOnClickListener(v -> reload.run());
     }
 }

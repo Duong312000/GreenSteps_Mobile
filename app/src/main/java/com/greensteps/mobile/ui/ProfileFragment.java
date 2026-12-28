@@ -49,8 +49,7 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        com.bumptech.glide.Glide.with(this).load(com.greensteps.mobile.R.drawable.gs_coast)
-                .centerCrop().into(binding.profileCover);
+
         sessionManager = new SessionManager(requireContext());
         com.greensteps.mobile.GreenStepsApplication app = (com.greensteps.mobile.GreenStepsApplication) requireActivity().getApplication();
         int[] modes = {androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
@@ -67,6 +66,9 @@ public class ProfileFragment extends Fragment {
                 }).show());
 
         renderedMember = sessionManager.isLoggedIn();
+        binding.btnProviderWorkspace.setVisibility(renderedMember&&"provider".equals(sessionManager.getRole())?View.VISIBLE:View.GONE);
+        binding.btnProviderWorkspace.setOnClickListener(v -> startActivity(new Intent(requireContext(),ProviderDashboardActivity.class)));
+
         if (!renderedMember) {
             binding.tvProfileName.setText("Khách tham quan");
             binding.tvProfileEmail.setText("Chưa đăng nhập");
@@ -74,7 +76,20 @@ public class ProfileFragment extends Fragment {
             binding.btnAuthOrLogout.setVisibility(View.GONE);
             binding.loginNow.setVisibility(View.VISIBLE);
             binding.rowMyBookings.setVisibility(View.GONE);
-            ((View) binding.rowWallet.getParent()).setVisibility(View.GONE);
+            binding.rowWallet.setVisibility(View.GONE);
+            binding.rowVouchers.setVisibility(View.GONE);
+            ((android.widget.LinearLayout)binding.rowWallet.getParent()).setWeightSum(1f);
+            var favoriteContent = (android.widget.LinearLayout)binding.rowFavorites.getChildAt(0);
+            favoriteContent.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            favoriteContent.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            var label = (android.widget.TextView)favoriteContent.getChildAt(1);
+            var labelParams = (android.widget.LinearLayout.LayoutParams)label.getLayoutParams();
+            labelParams.width = 0; labelParams.weight = 1f; labelParams.topMargin = 0;
+            labelParams.setMarginStart(Math.round(12 * getResources().getDisplayMetrics().density));
+            label.setLayoutParams(labelParams);
+            label.setText("Yêu thích");
+            label.setTextSize(15);
+            ((android.widget.TextView)favoriteContent.getChildAt(2)).setText("Lưu trên máy");
             binding.rowSecurity.setVisibility(View.GONE);
             binding.weeklyChallenge.setVisibility(View.GONE);
             binding.loginNow.setOnClickListener(v -> startActivity(new Intent(requireContext(), AuthActivity.class)));
@@ -106,17 +121,26 @@ public class ProfileFragment extends Fragment {
             refreshProfile();
         }
 
-        binding.rowMyBookings.setOnClickListener(v -> startActivity(new Intent(requireContext(), MyBookingsActivity.class)));
+        binding.rowMyBookings.setOnClickListener(v -> startActivity(new Intent(requireContext(), "provider".equals(sessionManager.getRole())?ProviderDashboardActivity.class:MyBookingsActivity.class)));
         binding.rowWallet.setOnClickListener(v -> requireLoginOrOpen(WalletActivity.class));
-        binding.rowFavorites.setOnClickListener(v -> requireLoginOrOpen(FavoritesActivity.class));
+        binding.rowFavorites.setOnClickListener(v -> startActivity(new Intent(requireContext(), FavoritesActivity.class)));
         binding.rowVouchers.setOnClickListener(v -> requireLoginOrOpen(VouchersActivity.class));
         android.content.SharedPreferences display = requireContext().getSharedPreferences("display", android.content.Context.MODE_PRIVATE);
+        EnvironmentVisuals.initializeChoice(requireContext());
+        refreshLandscapeLabel();
+        binding.landscapeChoice.setOnClickListener(v -> chooseLandscape());
         binding.ambientSwitch.setChecked(display.getBoolean("ambient", true));
+        binding.balancedEffectsSwitch.setChecked("balanced".equals(display.getString("effect_quality","full")));
+        binding.balancedEffectsSwitch.setEnabled(binding.ambientSwitch.isChecked());
+        binding.balancedEffectsSwitch.setOnCheckedChangeListener((control, enabled) ->
+                display.edit().putString("effect_quality",enabled?"balanced":"full").apply());
         binding.ambientSwitch.setOnCheckedChangeListener((control, enabled) -> {
             display.edit().putBoolean("ambient", enabled).apply();
-            binding.profileCover.refreshMotion();
+            binding.balancedEffectsSwitch.setEnabled(enabled);
+
         });
         binding.btnTravelPreferences.setOnClickListener(v -> showTravelPreferences());
+        binding.rowTrips.setOnClickListener(v -> startActivity(new Intent(requireContext(),TripHubActivity.class)));
         binding.rowLookup.setOnClickListener(v -> startActivity(new Intent(requireContext(), BookingLookupActivity.class)));
         binding.rowSecurity.setOnClickListener(v -> requireLoginOrOpen(AccountSecurityActivity.class));
         binding.rowHelpCenter.setOnClickListener(v -> startActivity(new Intent(requireContext(), HelpCenterActivity.class)));
@@ -135,6 +159,7 @@ public class ProfileFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
+        refreshLandscapeLabel();
         if (!(requireActivity() instanceof MainActivity)) return;
         if (renderedMember != sessionManager.isLoggedIn()) {
             renderedMember = sessionManager.isLoggedIn();
@@ -188,14 +213,14 @@ public class ProfileFragment extends Fragment {
                     android.widget.TextView stamp = new android.widget.TextView(requireContext());
                     stamp.setBackgroundResource(R.drawable.gs_stamp);
                     stamp.setText(trip.getDisplayTitle());
-                    stamp.setTextColor(android.graphics.Color.WHITE);
+                    stamp.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(),R.color.gs_text_primary));
                     stamp.setTextSize(14);
-                    stamp.setRotation(screen.stamps.getChildCount() % 2 == 0 ? -3f : 3f);
+                    stamp.setRotation(0f);
                     stamp.setMaxLines(3);
                     stamp.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     stamp.setGravity(android.view.Gravity.CENTER);
                     stamp.setPadding((int)(10*scale),(int)(8*scale),(int)(10*scale),(int)(8*scale));
-                    android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams((int)(154*scale),(int)(92*scale));
+                    android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams((int)(154*scale),(int)(72*scale));
                     size.setMarginEnd((int)(10*scale));
                     stamp.setOnClickListener(v -> startActivity(new android.content.Intent(requireContext(),BookingDetailActivity.class)
                             .putExtra("bookingId", trip.id)));
@@ -204,7 +229,8 @@ public class ProfileFragment extends Fragment {
                 boolean arriving = screen.passport.getVisibility() != View.VISIBLE;
                 screen.passport.setVisibility(View.VISIBLE);
                 if (arriving) Motion.rise(screen.passport);
-                screen.passportCount.setText(ids.isEmpty() ? getString(R.string.passport_empty) : getString(R.string.passport_count,ids.size()));
+                screen.passportCount.setText(ids.isEmpty() ? "Dấu hành trình đầu tiên" : getString(R.string.passport_count,ids.size()));
+                screen.passportHint.setText(ids.isEmpty() ? "Hoàn thành một tour để nhận dấu." : "Xem lại những chuyến đi đã hoàn thành.");
                 screen.stampScroll.setVisibility(ids.isEmpty() ? View.GONE : View.VISIBLE);
                 screen.passport.setOnClickListener(v -> screen.rowMyBookings.performClick());
             }
@@ -315,12 +341,14 @@ public class ProfileFragment extends Fragment {
 
     private void refreshProfile() {
         if (!NetworkMonitorReceiver.isConnected(requireContext())) return;
+        final String requestedUser=sessionManager.getUserId(), requestedToken=sessionManager.getToken();
         ApiClient.get(requireContext()).getProfile().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<AuthModels.ProfileResponse> call,
                                    @NonNull Response<AuthModels.ProfileResponse> response) {
-                if (binding == null || !response.isSuccessful() || response.body() == null || response.body().user == null) return;
+                if (binding == null || !sessionManager.isLoggedIn() || !java.util.Objects.equals(requestedUser,sessionManager.getUserId()) || !java.util.Objects.equals(requestedToken,sessionManager.getToken()) || !response.isSuccessful() || response.body() == null || response.body().user == null) return;
                 AuthModels.UserDto u = response.body().user;
+                if(u.id!=null&&!java.util.Objects.equals(u.id,requestedUser))return;
                 currentProfile = u;
                 if (u.avatarUrl != null && !u.avatarUrl.trim().isEmpty()) {
                     binding.profileAvatar.setPadding(0,0,0,0);
@@ -331,6 +359,9 @@ public class ProfileFragment extends Fragment {
                 String name = u.fullname != null && !u.fullname.isEmpty() ? u.fullname : sessionManager.getUserName();
                 String email = u.email != null ? u.email : sessionManager.getUserEmail();
                 sessionManager.saveSession(sessionManager.getToken(), u.id != null ? u.id : sessionManager.getUserId(), name, email);
+                sessionManager.setRole(u.role);
+                binding.btnProviderWorkspace.setVisibility("provider".equals(u.role)?View.VISIBLE:View.GONE);
+
                 binding.tvProfileName.setText(name);
                 binding.tvProfileEmail.setText(email);
             }
@@ -340,6 +371,11 @@ public class ProfileFragment extends Fragment {
         });
     }
 
+    private void refreshLandscapeLabel(){
+        if(binding==null||!isAdded())return;
+        binding.landscapeLabel.setText(EnvironmentVisuals.autoEnabled(requireContext())?"T\u1ef1 \u0111\u1ed9ng":EnvironmentVisuals.last(requireContext()).label);
+    }
+    private void chooseLandscape(){ThemePreviewPicker.show(requireContext(),this::refreshLandscapeLabel);}
     private void showTravelPreferences() {
         String uid = sessionManager.isLoggedIn() ? sessionManager.getUserId() : "guest";
         android.content.SharedPreferences prefs = requireContext().getSharedPreferences("travel_preferences_"+uid, android.content.Context.MODE_PRIVATE);

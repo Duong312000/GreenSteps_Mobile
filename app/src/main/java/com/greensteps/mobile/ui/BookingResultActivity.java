@@ -20,7 +20,8 @@ import retrofit2.Response;
 public class BookingResultActivity extends AppCompatActivity {
 
     private ActivityBookingResultBinding binding;
-    private String bookingId;
+    private String bookingId,capability;
+    private boolean guestCheckout;
     private boolean animateSuccess;
 
     @Override
@@ -31,6 +32,9 @@ public class BookingResultActivity extends AppCompatActivity {
         com.greensteps.mobile.util.InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         bookingId = getIntent().getStringExtra("bookingId");
+        capability=getIntent().getStringExtra("capability");
+        guestCheckout=getIntent().getBooleanExtra("guest_checkout",!new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn());
+        if(guestCheckout&&capability==null){var receipt=new com.greensteps.mobile.data.local.GuestReceiptStore(this);if(bookingId!=null&&bookingId.equals(receipt.id()))capability=receipt.capability();}
         String status = getIntent().getStringExtra("status");
 
         animateSuccess = savedInstanceState == null;
@@ -42,10 +46,8 @@ public class BookingResultActivity extends AppCompatActivity {
         }
         verifyBookingFromServer();
 
-        binding.btnGoBookings.setOnClickListener(v -> {
-            startActivity(new Intent(this, MyBookingsActivity.class));
-            finish();
-        });
+        if(guestCheckout){binding.btnGoBookings.setText("Sao chép mã đơn");binding.btnGoBookings.setOnClickListener(v->{if(bookingId!=null){((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Mã đơn",bookingId));android.widget.Toast.makeText(this,"Đã sao chép mã đơn",android.widget.Toast.LENGTH_SHORT).show();}});}
+        else binding.btnGoBookings.setOnClickListener(v -> {startActivity(new Intent(this, MyBookingsActivity.class));finish();});
 
         binding.btnBackHome.setOnClickListener(v -> {
             Intent i = new Intent(this, MainActivity.class);
@@ -90,6 +92,24 @@ public class BookingResultActivity extends AppCompatActivity {
 
     private void verifyBookingFromServer() {
         if (bookingId == null || bookingId.isEmpty()) return;
+        if(guestCheckout){
+            if(capability==null||capability.isBlank()){showRetry();return;}
+            ApiClient.get(this).getSepayStatus(bookingId,capability).enqueue(new Callback<com.greensteps.mobile.data.model.SepayModels.SepayStatusResponse>(){
+                @Override public void onResponse(Call<com.greensteps.mobile.data.model.SepayModels.SepayStatusResponse> call,Response<com.greensteps.mobile.data.model.SepayModels.SepayStatusResponse> response){if(isDestroyed()||isFinishing())return;var a=response.body();if(!response.isSuccessful()||a==null||!a.success){showRetry();return;}var st=BookingStateMachine.fromBackend(a.booking==null?null:a.booking.status,a.booking==null?null:a.booking.paymentStatus,a.payment==null?null:a.payment.status);new com.greensteps.mobile.data.local.GuestReceiptStore(BookingResultActivity.this)
+                        .remember(bookingId,capability,null,null,a.payment==null?null:a.payment.amount,
+                        "SUCCESS".equals(st.name())?"Đã xác nhận":"EXPIRED".equals(st.name())?"Phiên QR hết hạn":"Chưa xác nhận thanh toán");
+                    for(var receipt:new com.greensteps.mobile.data.local.GuestReceiptStore(BookingResultActivity.this).list())
+                        if(bookingId.equals(receipt.id())) {
+                            com.greensteps.mobile.util.TripReminders.refreshOrder(BookingResultActivity.this,null,
+                                new com.greensteps.mobile.data.local.TripHubData.Order(receipt.id(),receipt.title(),receipt.date(),null,receipt.amount(),receipt.status()));
+                            if(!"SUCCESS".equals(st.name()))new com.greensteps.mobile.data.local.TripHubCache(BookingResultActivity.this)
+                                .invalidateTicket("guest-management",bookingId);
+                            break;
+                        }
+                    renderStatus(st.name(),null);}
+                @Override public void onFailure(Call<com.greensteps.mobile.data.model.SepayModels.SepayStatusResponse> call,Throwable t){showRetry();}
+            });return;
+        }
         ApiClient.get(this).getBookingById(bookingId).enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<BookingModels.DetailResponse> call,

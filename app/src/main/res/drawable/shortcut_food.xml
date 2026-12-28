@@ -1,6 +1,6 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:width="42dp" android:height="42dp">
-        <shape android:shape="oval"><solid android:color="#FFE5D6"/></shape>
+        <shape android:shape="oval"><solid android:color="#44213E33"/></shape>
     </item>
     <item android:width="23dp" android:height="23dp" android:gravity="center">
         <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,7 +9,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#B3472A"
+        android:fillColor="#F1E0B5"
         android:pathData="M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z" />
 </vector>
     </item>

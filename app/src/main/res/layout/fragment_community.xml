@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
+    android:id="@+id/communityWorldRoot" android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/gs_bg_canvas"
     android:orientation="vertical">
 
-    <LinearLayout
+    <LinearLayout android:id="@+id/communityHeaderSurface"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/gs_bg_primary"
@@ -30,8 +30,9 @@
                 app:fontFamily="serif" android:fontFamily="serif" android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <com.greensteps.mobile.ui.TrailView android:layout_width="64dp" android:layout_height="25dp"
+            <com.greensteps.mobile.ui.TrailView android:id="@+id/communityHeaderTrail" android:layout_width="64dp" android:layout_height="25dp"
                 android:layout_marginEnd="6dp" android:importantForAccessibility="no"/>
+            <ImageButton android:id="@+id/compactCommNewPost" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_add" android:tint="@color/gs_text_primary" android:contentDescription="@string/ui_btn_new_post" android:visibility="gone"/>
             <TextView android:id="@+id/topics" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center" android:paddingHorizontal="8dp" android:textColor="@color/gs_primary" android:text="@string/topics" android:background="?attr/selectableItemBackground"/>
         </LinearLayout>
         <TextView android:id="@+id/btnCommNewPost" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -45,6 +46,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="2dp"
             app:selectionRequired="true"
             app:singleSelection="true">
 
@@ -55,7 +58,7 @@
                         app:chipBackgroundColor="@color/gs_filter"
                         app:chipCornerRadius="16dp"
                         app:chipStrokeWidth="0dp"
-                        android:textColor="@color/gs_primary_dark"
+                        android:textColor="@color/gs_text_primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -68,7 +71,7 @@
                         app:chipBackgroundColor="@color/gs_filter"
                         app:chipCornerRadius="16dp"
                         app:chipStrokeWidth="0dp"
-                        android:textColor="@color/gs_primary_dark"
+                        android:textColor="@color/gs_text_primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_chip_saved_posts" />
@@ -80,7 +83,7 @@
                         app:chipBackgroundColor="@color/gs_filter"
                         app:chipCornerRadius="16dp"
                         app:chipStrokeWidth="0dp"
-                        android:textColor="@color/gs_primary_dark"
+                        android:textColor="@color/gs_text_primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_chip_challenge" />

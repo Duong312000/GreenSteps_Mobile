@@ -9,24 +9,38 @@ public class SessionManager {
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_USER_NAME = "user_name";
     private static final String KEY_USER_EMAIL = "user_email";
+    private static final String KEY_ROLE = "server_role";
+    private static final String KEY_WIDGET_EPOCH = "widget_guest_epoch";
     private static final String KEY_PENDING_BOOKING_ID = "pending_booking_id";
     private static final String KEY_PENDING_CAPABILITY = "pending_sepay_capability";
 
     private final SharedPreferences prefs;
+    private final Context appContext;
 
     public SessionManager(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.appContext=context.getApplicationContext();
+        this.prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }
 
     public void saveSession(String token, String userId, String fullName, String email) {
+        if(isLoggedIn()&&!java.util.Objects.equals(getUserId(),userId))com.greensteps.mobile.util.TripReminders.cancelAccountChecklists(appContext,getUserId());
+        if(!java.util.Objects.equals(getUserId(),userId)||!java.util.Objects.equals(getToken(),token))prefs.edit().remove(KEY_ROLE).apply();
         prefs.edit()
                 .putString(KEY_TOKEN, token)
                 .putString(KEY_USER_ID, userId)
                 .putString(KEY_USER_NAME, fullName)
                 .putString(KEY_USER_EMAIL, email)
+                .putString(KEY_WIDGET_EPOCH,java.util.UUID.randomUUID().toString())
                 .apply();
+        com.greensteps.mobile.widget.TripWidgetProvider.sessionChanged(appContext);
+        try{TripBudgetAlerts.sessionChanged(appContext);}catch(RuntimeException ignored){}
     }
 
+    public String widgetGuestEpoch(){return prefs.getString(KEY_WIDGET_EPOCH,"initial");}
+
+    /** Routing hint only, never authorization. Verify server profile on entering partner workspace. */
+    public String getRole(){return prefs.getString(KEY_ROLE,"");}
+    public void setRole(String role){prefs.edit().putString(KEY_ROLE,role==null?"":role).apply();}
     public boolean isLoggedIn() {
         String token = getToken();
         return token != null && !token.trim().isEmpty();
@@ -71,6 +85,9 @@ public class SessionManager {
     }
 
     public void clearSession() {
-        prefs.edit().clear().apply();
+        if(isLoggedIn())com.greensteps.mobile.util.TripReminders.cancelAccountChecklists(appContext,getUserId());
+        prefs.edit().clear().putString(KEY_WIDGET_EPOCH,java.util.UUID.randomUUID().toString()).apply();
+        com.greensteps.mobile.widget.TripWidgetProvider.sessionChanged(appContext);
+        try{TripBudgetAlerts.sessionChanged(appContext);}catch(RuntimeException ignored){}
     }
 }

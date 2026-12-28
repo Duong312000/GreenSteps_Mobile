@@ -1,23 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#10251D">
+    <com.greensteps.mobile.ui.CinematicSurface android:id="@+id/authCover"
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@drawable/gs_auth_scrim" android:importantForAccessibility="no"/>
+    <ScrollView android:id="@+id/authScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gs_bg_primary"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:orientation="vertical">
 
-        <FrameLayout android:layout_width="match_parent" android:layout_height="222dp"
-            android:background="@drawable/gs_paper" android:clipToOutline="true">
-            <com.greensteps.mobile.ui.LivingPhoto android:id="@+id/authCover" android:background="#124637" android:layout_width="match_parent"
-                android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:drawableStart="@drawable/gs_mark" android:drawablePadding="10dp" android:gravity="center_vertical" android:textSize="25sp" android:textColor="#FFFFFF" android:textStyle="bold" android:background="@drawable/gs_cover_fade" android:padding="16dp" android:layout_gravity="bottom" android:text="@string/ui_green_steps" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="268dp">
+            <LinearLayout android:id="@+id/authBrand" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_gravity="bottom" android:orientation="vertical" android:padding="24dp">
+                <FrameLayout android:layout_width="76dp" android:layout_height="76dp" android:layout_marginStart="-10dp">
+                    <com.greensteps.mobile.ui.BrandAuraView android:id="@+id/authAura" android:layout_width="match_parent" android:layout_height="match_parent"/>
+                    <ImageView android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:src="@drawable/greensteps_logo_header" android:contentDescription="@null"/>
+                </FrameLayout>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="GreenSteps" android:fontFamily="serif" android:textSize="42sp" android:textColor="#FFFDF6"
+                    android:includeFontPadding="false" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:text="CHẠM VÀO HÀNH TRÌNH" android:letterSpacing=".16"
+                    android:textColor="#EAD4A1" android:textSize="11sp" android:textStyle="bold" />
+            </LinearLayout>
         </FrameLayout>
+        <LinearLayout android:id="@+id/authForm" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@android:color/transparent"
+            android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp" android:paddingBottom="28dp">
 
         <TextView
             android:id="@+id/tvAuthTitle"
@@ -25,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/ui_tv_auth_title"
-            android:textColor="@color/gs_text_primary"
+            android:textColor="#FFFDF6"
             android:textSize="26sp"
             android:textStyle="bold" />
 
@@ -35,12 +53,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="@string/ui_tv_auth_subtitle"
-            android:textColor="@color/gs_text_muted"
+            android:textColor="#DDE2D5"
             android:textSize="14sp" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilFullname"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            app:boxStrokeColor="@color/gs_auth_field_stroke"
+            app:boxBackgroundColor="#66172F25"
+            app:hintTextColor="#EAD4A1"
+            android:textColorHint="#DDE2D5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -53,6 +75,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etFullname"
+                android:textColor="#FFFDF6" android:textColorHint="#DFE7DB"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName" />
@@ -61,6 +84,10 @@
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmail"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            app:boxStrokeColor="@color/gs_auth_field_stroke"
+            app:boxBackgroundColor="#66172F25"
+            app:hintTextColor="#EAD4A1"
+            android:textColorHint="#DDE2D5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -72,6 +99,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etIdentifier"
+                android:textColor="#FFFDF6" android:textColorHint="#DFE7DB"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress" />
@@ -80,6 +108,10 @@
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPassword"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            app:boxStrokeColor="@color/gs_auth_field_stroke"
+            app:boxBackgroundColor="#66172F25"
+            app:hintTextColor="#EAD4A1"
+            android:textColorHint="#DDE2D5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -88,10 +120,11 @@
             app:boxCornerRadiusBottomStart="@dimen/gs_radius_control"
             app:boxCornerRadiusTopEnd="@dimen/gs_radius_control"
             app:boxCornerRadiusTopStart="@dimen/gs_radius_control"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle" app:endIconTint="#E6D2A2">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPassword"
+                android:textColor="#FFFDF6" android:textColorHint="#DFE7DB"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword" />
@@ -100,6 +133,10 @@
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilOtp"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            app:boxStrokeColor="@color/gs_auth_field_stroke"
+            app:boxBackgroundColor="#66172F25"
+            app:hintTextColor="#EAD4A1"
+            android:textColorHint="#DDE2D5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -112,6 +149,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etOtp"
+                android:textColor="#FFFDF6" android:textColorHint="#DFE7DB"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
@@ -123,14 +161,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@color/gs_status_error_bg"
+            android:background="#80352728"
             android:padding="10dp"
-            android:textColor="@color/gs_status_error_text"
+            android:textColor="#FFD5CD"
             android:textSize="13sp"
             android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAuthSubmit"
+        <com.greensteps.mobile.ui.CinematicButton
+            android:id="@+id/btnAuthSubmit" android:textColor="#153529" app:backgroundTint="#E6D2A2"
             style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -153,7 +191,7 @@
             android:layout_marginTop="16dp"
             android:padding="8dp"
             android:text="@string/ui_tv_toggle_mode"
-            android:textColor="@color/gs_primary"
+            android:textColor="#EAD4A1"
             android:textSize="14sp" />
 
         <LinearLayout
@@ -169,7 +207,7 @@
                 android:layout_height="wrap_content"
                 android:padding="8dp"
                 android:text="@string/ui_tv_forgot_pass"
-                android:textColor="@color/gs_text_secondary"
+                android:textColor="#DFE7DB"
                 android:textSize="13sp" />
 
             <TextView
@@ -178,13 +216,13 @@
                 android:layout_height="wrap_content"
                 android:padding="8dp"
                 android:text="@string/ui_tv_resend_otp"
-                android:textColor="@color/gs_primary"
+                android:textColor="#EAD4A1"
                 android:textSize="13sp"
                 android:visibility="gone" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLookupGuest"
+            android:id="@+id/btnLookupGuest" android:textColor="#FFFDF6" app:strokeColor="#9EAFA1" app:backgroundTint="#36182D22"
             style="@style/Widget.GreenSteps.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -192,12 +230,14 @@
             android:text="@string/ui_btn_lookup_guest" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBrowseGuest"
+            android:id="@+id/btnBrowseGuest" android:textColor="#FFFDF6" app:strokeColor="#9EAFA1" app:backgroundTint="#36182D22"
             style="@style/Widget.GreenSteps.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/ui_btn_browse_guest" />
 
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
+</FrameLayout>

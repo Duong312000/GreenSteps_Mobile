@@ -7,10 +7,15 @@ import java.util.List;
 import java.util.Map;
 
 public final class FullApiModels {
+    public static class SupportContactResponse {
+        public boolean available;
+        public String phone,email,hours;
+    }
 
     // --- M01: Auth, Forgot Password, Security ---
     public static class EmailRequest {
         public String email;
+        public String fullname;
         public EmailRequest(String email) { this.email = email; }
     }
 
@@ -138,6 +143,8 @@ public final class FullApiModels {
 
     // --- M05: Maps ---
     public static class MapPlaceItem {
+        // Existing map endpoints already include the Google Places types array.
+        public List<String> types;
         public String id;
         @SerializedName("place_id")
         public String placeId;
@@ -209,6 +216,9 @@ public final class FullApiModels {
 
     public static class RouteStep {
         public String instruction;
+        public String maneuver;
+        public String distance;
+        public String duration;
         public int meters;
     }
 
@@ -416,6 +426,7 @@ public final class FullApiModels {
 
     // --- M07: Local Food ---
     public static class FoodPlaceItem {
+        public List<String> reservationSlots;
         public Boolean bookingEnabled;
         public Integer capacity;
         public String id;
@@ -474,11 +485,12 @@ public final class FullApiModels {
     }
 
     public static class FoodReservationResult {
-        public String id, status;
+        public String id, status,managementCapability,date,time,placeName;
+        public Integer guests; public Boolean paymentRequired;
     }
 
     public static class FoodReservationRequest {
-        public String fullname, phone;
+        public String fullname, phone, idempotencyKey;
         public String date;
         public String time;
         public int guests;
@@ -492,7 +504,43 @@ public final class FullApiModels {
     }
 
     // --- M09: Schedule Editor & AI ---
+    public static class Collaborator {
+        public String id, username, fullname, avatarUrl, role;
+        public String displayName() {
+            if (fullname != null && !fullname.isBlank()) return fullname;
+            return username != null && !username.isBlank() ? username : "Thành viên";
+        }
+    }
+
+    public static class TripMemberRoster {
+        public boolean success;
+        public String collaborationRole;
+        public Long revision;
+        public List<Collaborator> members;
+    }
+    public static class TripInvite {
+        public String inviteId,email,role,expiresAt,consumedAt,revokedAt;
+    }
+    public static class TripInviteRoster {
+        public boolean success;
+        public List<TripInvite> invites;
+    }
+    public static class TripOperationSummary {
+        public Boolean canRestore;
+        public Long revision;
+        public String actorId,summary,at;
+    }
+    public static class TripHistory {
+        public boolean success;
+        public Long revision;
+        public List<TripOperationSummary> operations;
+    }
     public static class ItineraryDetailResponse {
+        public Long collaborationEpoch;
+        public Long revision;
+        public String collaborationRole;
+        @SerializedName(value="user_id", alternate={"userId"}) public String userId;
+        public List<Collaborator> collaborators;
         @com.google.gson.annotations.SerializedName("start_date") public String startDate;
         @com.google.gson.annotations.SerializedName("end_date") public String endDate;
         public String status;
@@ -516,6 +564,8 @@ public final class FullApiModels {
     }
 
     public static class SaveItineraryRequest {
+        public Long baseRevision;
+        public String opId;
         @com.google.gson.annotations.SerializedName("start_date") public String startDate;
         @com.google.gson.annotations.SerializedName("end_date") public String endDate;
         @SerializedName(value="imageUrl",alternate={"image_url","image"}) public String imageUrl;
@@ -541,8 +591,16 @@ public final class FullApiModels {
     }
 
     public static class InviteRequest {
-        public String email;
-        public InviteRequest(String email) { this.email = email; }
+        public String emails;
+        public String inviteUrl;
+        public String role;
+        public InviteRequest(String email) { this(email, null); }
+        public InviteRequest(String email, String inviteUrl) { this.emails = email; this.inviteUrl = inviteUrl; }
+        public static InviteRequest forRole(String email,String role) {
+            InviteRequest r=new InviteRequest(email);
+            r.role=role;
+            return r;
+        }
     }
 
     public static class PayItineraryRequest {
@@ -602,6 +660,7 @@ public final class FullApiModels {
     public static class CheckoutOtpRequest {
         public String email;
         public String otp;
+        public String fullname, phone, idempotencyKey;
         public CheckoutOtpRequest(String email, String otp) {
             this.email = email;
             this.otp = otp;

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compass_title">Compass</string>
+    <string name="compass_back">Back to map</string>
+    <string name="compass_magnetic">Magnetic north · Not true north</string>
+    <string name="compass_no_reading">No reading yet</string>
+    <string name="compass_waiting">Waiting for sensor data…</string>
+    <string name="compass_no_signal">No valid heading from the sensors yet.</string>
+    <string name="compass_unavailable">Suitable compass sensors are unavailable on this device.</string>
+    <string name="compass_hold_flat">Hold the phone nearly flat to measure heading.</string>
+    <string name="compass_active">Heading measured by device sensors</string>
+    <string name="compass_low_confidence">The reading may be unstable. Calibrate the sensors.</string>
+    <string name="compass_heading_format">%1$d° · %2$s</string>
+    <string name="compass_accuracy_high">Sensor confidence: high</string>
+    <string name="compass_accuracy_medium">Sensor confidence: medium</string>
+    <string name="compass_accuracy_low">Sensor confidence: low</string>
+    <string name="compass_accuracy_unreliable">Sensor confidence: unreliable</string>
+    <string name="compass_accuracy_unknown">Sensor confidence: unknown</string>
+    <string name="compass_source_rotation">Source: rotation vector sensor</string>
+    <string name="compass_source_fallback">Source: accelerometer and magnetic field sensor</string>
+    <string name="compass_source_none">Source: no available sensor</string>
+    <string name="compass_calibrate">If readings are unstable, move away from metal, gently move the phone in a figure eight, then keep it nearly flat. Do not use this compass instead of dedicated navigation equipment.</string>
+    <string name="compass_privacy">Sensors are read only while the Compass screen is open. No GPS, account, storage or network access.</string>
+    <string name="compass_north">North</string>
+    <string name="compass_northeast">Northeast</string>
+    <string name="compass_east">East</string>
+    <string name="compass_southeast">Southeast</string>
+    <string name="compass_south">South</string>
+    <string name="compass_southwest">Southwest</string>
+    <string name="compass_west">West</string>
+    <string name="compass_northwest">Northwest</string>
+    <string name="compass_north_short">N</string>
+    <string name="compass_east_short">E</string>
+    <string name="compass_south_short">S</string>
+    <string name="compass_west_short">W</string>
+</resources>

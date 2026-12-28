@@ -1,1 +1,1 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/gs_mint_surface"/><corners android:radius="16dp"/></shape>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/gs_mint_surface"/><corners android:radius="@dimen/gs_radius_container"/></shape>

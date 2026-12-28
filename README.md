@@ -16,3 +16,9 @@
 - Đóng gói Android App Bundle (`.aab`) phát hành Google Play:
   `.\gradlew.bat bundleRelease`
   File đầu ra: `app/build/outputs/bundle/release/app-release.aab`
+## Cấu hình ký bản phát hành
+- Không lưu mật khẩu hoặc khóa ký trong Git. Khi dùng keystore phát hành cục bộ, đặt các biến môi trường `GREENSTEPS_STORE_PASS`, `GREENSTEPS_KEY_ALIAS`, `GREENSTEPS_KEY_PASS` trước khi chạy Gradle.
+- Không commit `local.properties`, `keystore.properties`, file keystore, khóa Maps hoặc cấu hình môi trường.
+
+## AI và môi trường kiểm thử
+- Xem `AI_AGENT_USE_CASES_20261228.md` và `STAGING-AND-PERFORMANCE.md`. Bản Android hỗ trợ AI Agent theo ngữ cảnh chuyến đi; tính năng mới cần backend tương thích. Staging mặc định không kết nối backend production.

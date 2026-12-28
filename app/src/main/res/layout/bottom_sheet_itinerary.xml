@@ -74,7 +74,7 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.button.MaterialButton
+    <com.greensteps.mobile.ui.CinematicButton
         android:id="@+id/btnSaveItinSheet"
         style="@style/Widget.GreenSteps.PrimaryButton"
         android:layout_width="match_parent"

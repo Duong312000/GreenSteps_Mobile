@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chatWorldRoot" android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/gs_bg_canvas"
     android:orientation="vertical">
@@ -40,80 +40,114 @@
         android:background="@color/gs_border_hairline" />
 
     <LinearLayout android:id="@+id/chatTools" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:visibility="gone" android:gravity="center_vertical"
+        android:layout_height="wrap_content" android:gravity="center_vertical"
         android:background="@color/gs_mint_surface">
     <TextView android:id="@+id/editJourney" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:minHeight="48dp" android:paddingHorizontal="16dp" android:gravity="center_vertical"
-        android:background="@color/gs_mint_surface" android:textColor="@color/gs_primary_dark" android:visibility="gone"
+        android:background="@color/gs_mint_surface" android:textColor="@color/gs_primary_dark"
         android:drawableEnd="@drawable/ic_chevron_right" android:textStyle="bold" android:text="@string/change_trip"/>
-    <TextView android:id="@+id/newChat" android:layout_width="wrap_content"
+    <TextView android:id="@+id/newChat" android:visibility="gone" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
         android:paddingHorizontal="16dp" android:text="+ Chat mới" android:textStyle="bold"
         android:textColor="@color/gs_primary_dark" android:background="?attr/selectableItemBackground"/>
     </LinearLayout>
     <ScrollView android:id="@+id/tripBuilder" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:scrollbars="none">
+        android:layout_weight="1" android:scrollbars="none" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="10dp">
+            <TextView android:id="@+id/continueLastDraft" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp" android:layout_marginBottom="4dp" android:minHeight="50dp"
+                android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:gravity="center_vertical"
+                android:background="@drawable/gs_quiet_control" android:textColor="@color/gs_text_primary"
+                android:drawableEnd="@drawable/ic_chevron_right" android:textSize="13sp" android:visibility="gone"
+                android:maxLines="3" android:ellipsize="end" android:focusable="true" android:clickable="true"/>
             <TextView android:id="@+id/tripDestination" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:paddingHorizontal="16dp" android:minHeight="48dp" android:textSize="16sp" android:textStyle="bold"
+                android:paddingHorizontal="16dp" android:minHeight="48dp" android:textSize="14sp" android:fontFamily="@font/be_vietnam_pro_medium"
                 android:textColor="@color/gs_primary" android:gravity="center_vertical" android:background="?attr/selectableItemBackground"/>
             <HorizontalScrollView android:id="@+id/tripStrip" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp" android:clipToPadding="false" android:scrollbars="none">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-                    <FrameLayout android:id="@+id/pickPlace0" android:layout_width="132dp" android:layout_height="126dp"
-                        android:layout_marginEnd="10dp" android:background="@drawable/gs_paper"
+                    <FrameLayout android:id="@+id/pickPlace0" android:layout_width="112dp" android:layout_height="108dp"
+                        android:layout_marginEnd="10dp" android:background="@drawable/gs_destination_photo"
                         android:stateListAnimator="@animator/gs_press" android:foreground="?attr/selectableItemBackground">
                         <ImageView android:id="@+id/tripPhoto0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
                         <TextView android:id="@+id/tripLabel0" android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="bottom" android:padding="12dp" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" android:background="@drawable/gs_cover_fade"/>
-                        <TextView android:id="@+id/tripCheck0" android:layout_width="28dp" android:layout_height="28dp"
+                            android:gravity="bottom" android:padding="9dp" android:textColor="#FFFFFF" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="13sp" android:background="@drawable/gs_destination_caption"/>
+                        <TextView android:id="@+id/tripCheck0" android:layout_width="23dp" android:layout_height="23dp"
                             android:background="@drawable/gs_solar_action" android:layout_gravity="top|end" android:layout_margin="8dp"
-                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:gravity="center" android:importantForAccessibility="no"/>
+                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:textSize="12sp" android:gravity="center" android:importantForAccessibility="no"/>
                     </FrameLayout>
-                    <FrameLayout android:id="@+id/pickPlace1" android:layout_width="132dp" android:layout_height="126dp"
-                        android:layout_marginEnd="10dp" android:background="@drawable/gs_paper"
+                    <FrameLayout android:id="@+id/pickPlace1" android:layout_width="112dp" android:layout_height="108dp"
+                        android:layout_marginEnd="10dp" android:background="@drawable/gs_destination_photo"
                         android:stateListAnimator="@animator/gs_press" android:foreground="?attr/selectableItemBackground">
                         <ImageView android:id="@+id/tripPhoto1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
                         <TextView android:id="@+id/tripLabel1" android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="bottom" android:padding="12dp" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" android:background="@drawable/gs_cover_fade"/>
-                        <TextView android:id="@+id/tripCheck1" android:layout_width="28dp" android:layout_height="28dp"
+                            android:gravity="bottom" android:padding="9dp" android:textColor="#FFFFFF" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="13sp" android:background="@drawable/gs_destination_caption"/>
+                        <TextView android:id="@+id/tripCheck1" android:layout_width="23dp" android:layout_height="23dp"
                             android:background="@drawable/gs_solar_action" android:layout_gravity="top|end" android:layout_margin="8dp"
-                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:gravity="center" android:importantForAccessibility="no"/>
+                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:textSize="12sp" android:gravity="center" android:importantForAccessibility="no"/>
                     </FrameLayout>
-                    <FrameLayout android:id="@+id/pickPlace2" android:layout_width="132dp" android:layout_height="126dp"
-                        android:layout_marginEnd="10dp" android:background="@drawable/gs_paper"
+                    <FrameLayout android:id="@+id/pickPlace2" android:layout_width="112dp" android:layout_height="108dp"
+                        android:layout_marginEnd="10dp" android:background="@drawable/gs_destination_photo"
                         android:stateListAnimator="@animator/gs_press" android:foreground="?attr/selectableItemBackground">
                         <ImageView android:id="@+id/tripPhoto2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
                         <TextView android:id="@+id/tripLabel2" android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="bottom" android:padding="12dp" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" android:background="@drawable/gs_cover_fade"/>
-                        <TextView android:id="@+id/tripCheck2" android:layout_width="28dp" android:layout_height="28dp"
+                            android:gravity="bottom" android:padding="9dp" android:textColor="#FFFFFF" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="13sp" android:background="@drawable/gs_destination_caption"/>
+                        <TextView android:id="@+id/tripCheck2" android:layout_width="23dp" android:layout_height="23dp"
                             android:background="@drawable/gs_solar_action" android:layout_gravity="top|end" android:layout_margin="8dp"
-                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:gravity="center" android:importantForAccessibility="no"/>
+                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:textSize="12sp" android:gravity="center" android:importantForAccessibility="no"/>
                     </FrameLayout>
-                    <FrameLayout android:id="@+id/pickPlace3" android:layout_width="132dp" android:layout_height="126dp"
-                        android:layout_marginEnd="10dp" android:background="@drawable/gs_paper"
+                    <FrameLayout android:id="@+id/pickPlace3" android:layout_width="112dp" android:layout_height="108dp"
+                        android:layout_marginEnd="10dp" android:background="@drawable/gs_destination_photo"
                         android:stateListAnimator="@animator/gs_press" android:foreground="?attr/selectableItemBackground">
                         <ImageView android:id="@+id/tripPhoto3" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
                         <TextView android:id="@+id/tripLabel3" android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="bottom" android:padding="12dp" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" android:background="@drawable/gs_cover_fade"/>
-                        <TextView android:id="@+id/tripCheck3" android:layout_width="28dp" android:layout_height="28dp"
+                            android:gravity="bottom" android:padding="9dp" android:textColor="#FFFFFF" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="13sp" android:background="@drawable/gs_destination_caption"/>
+                        <TextView android:id="@+id/tripCheck3" android:layout_width="23dp" android:layout_height="23dp"
                             android:background="@drawable/gs_solar_action" android:layout_gravity="top|end" android:layout_margin="8dp"
-                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:gravity="center" android:importantForAccessibility="no"/>
+                            android:text="@string/trip_tick" android:textColor="#0B352E" android:textStyle="bold" android:textSize="12sp" android:gravity="center" android:importantForAccessibility="no"/>
                     </FrameLayout>
                 </LinearLayout>
             </HorizontalScrollView>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:layout_marginTop="8dp">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/trip_duration" android:textColor="@color/gs_text_primary" android:textSize="16sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/fewerDays" style="@style/DayStep" android:text="@string/day_minus" android:contentDescription="@string/fewer_days"/>
-                <TextView android:id="@+id/duration" android:layout_width="wrap_content" android:minWidth="80dp" android:gravity="center" android:layout_height="wrap_content" android:textColor="@color/gs_primary" android:textSize="16sp" android:textStyle="bold" android:accessibilityLiveRegion="polite"/>
-                <TextView android:id="@+id/moreDays" style="@style/DayStep" android:text="@string/day_plus" android:contentDescription="@string/more_days"/>
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/trip_duration" android:textColor="@color/gs_text_primary" android:textSize="14sp" android:fontFamily="@font/be_vietnam_pro_medium"/>
+                <TextView android:id="@+id/fewerDays" style="@style/DayStep" android:background="@drawable/gs_day_control" android:text="@string/day_minus" android:contentDescription="@string/fewer_days"/>
+                <TextView android:id="@+id/duration" android:layout_width="wrap_content" android:minWidth="80dp" android:gravity="center" android:layout_height="wrap_content" android:textColor="@color/gs_primary" android:textSize="14sp" android:fontFamily="@font/be_vietnam_pro_medium" android:accessibilityLiveRegion="polite"/>
+                <TextView android:id="@+id/moreDays" style="@style/DayStep" android:background="@drawable/gs_day_control" android:text="@string/day_plus" android:contentDescription="@string/more_days"/>
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:paddingHorizontal="16dp" android:paddingVertical="6dp" android:textSize="16sp"
-                android:textStyle="bold" android:text="Bạn thích trải nghiệm nào?"/>
+                android:paddingHorizontal="16dp" android:paddingVertical="6dp" android:textSize="14sp"
+                android:fontFamily="@font/be_vietnam_pro_medium" android:text="Bạn thích trải nghiệm nào?"/>
             <com.google.android.material.chip.ChipGroup android:id="@+id/tripStyles"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp" android:paddingBottom="8dp"/>
+        </LinearLayout>
+    </ScrollView>
+    <ScrollView android:id="@+id/chatWelcome" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true"
+        android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Bạn muốn AI giúp gì?" android:textSize="21sp" android:textStyle="bold"
+                android:textColor="@color/gs_text_primary" android:paddingBottom="8dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Chọn gợi ý hoặc nhập câu hỏi." android:textSize="13sp"
+                android:textColor="@color/gs_text_secondary" android:paddingBottom="12dp"/>
+            <TextView android:id="@+id/quickExplore" android:clickable="true" android:focusable="true" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center_vertical"
+                android:paddingHorizontal="14dp" android:paddingVertical="9dp" android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_surface_hairline" android:drawableEnd="@drawable/ic_chevron_right"
+                android:textColor="@color/gs_text_primary" android:text="Tìm nơi đáng đi" android:textSize="15sp"/>
+            <TextView android:id="@+id/quickBudget" android:clickable="true" android:focusable="true" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center_vertical"
+                android:paddingHorizontal="14dp" android:paddingVertical="9dp" android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_surface_hairline" android:drawableEnd="@drawable/ic_chevron_right"
+                android:textColor="@color/gs_text_primary" android:text="Tính chi phí chuyến đi" android:textSize="15sp"/>
+            <TextView android:id="@+id/quickTrips" android:clickable="true" android:focusable="true" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center_vertical"
+                android:paddingHorizontal="14dp" android:paddingVertical="9dp"
+                android:background="@drawable/bg_surface_hairline" android:drawableEnd="@drawable/ic_chevron_right"
+                android:textColor="@color/gs_text_primary" android:text="Xem chuyến đi của tôi" android:textSize="15sp"/>
         </LinearLayout>
     </ScrollView>
     <com.greensteps.mobile.ui.RevealList android:visibility="gone"
@@ -126,8 +160,8 @@
     <com.greensteps.mobile.ui.TypingStatus android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/aiStatus" android:textSize="13sp" android:textColor="@color/gs_primary" android:visibility="gone" android:padding="12dp" android:accessibilityLiveRegion="polite" android:text="@string/ui_ai_status" />
     <HorizontalScrollView android:fillViewport="true" android:id="@+id/prompts" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askBudget" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/cost_prompt" />
-            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askTrip" android:background="@drawable/gs_mist" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:textStyle="bold" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/trip_prompt" />
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askBudget" android:background="@android:color/transparent" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:fontFamily="@font/be_vietnam_pro_medium" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/cost_prompt" />
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:id="@+id/askTrip" android:background="@drawable/gs_quiet_control" android:layout_marginEnd="8dp" android:textSize="13sp" android:textColor="@color/gs_primary" android:fontFamily="@font/be_vietnam_pro_medium" android:minHeight="48dp" android:paddingHorizontal="10dp" android:gravity="center" android:text="@string/trip_prompt" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -150,19 +184,19 @@
             android:layout_height="wrap_content" android:minHeight="48dp" android:maxLines="4" android:paddingVertical="10dp"
             android:layout_weight="1"
             android:background="@drawable/gs_field"
-            android:hint="@string/ui_et_chat_input_hint"
+            android:hint="Hỏi hoặc nhờ AI giúp..."
             android:inputType="textCapSentences|textMultiLine" android:imeOptions="actionSend"
             android:paddingHorizontal="12dp"
             android:textColor="@color/gs_text_primary"
             android:textSize="14sp"  android:importantForAutofill="no"/>
 
-        <com.google.android.material.button.MaterialButton
+        <com.greensteps.mobile.ui.CinematicButton
             android:id="@+id/btnSendChat"
             style="@style/Widget.GreenSteps.PrimaryButton"
-            android:layout_width="wrap_content" android:paddingHorizontal="12dp"
+            android:layout_width="52dp" android:paddingHorizontal="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:minHeight="48dp"
-            android:text="@string/ui_btn_send_chat" />
+            android:contentDescription="@string/ui_btn_send_chat" android:text="" app:icon="@drawable/ic_companion_send" app:iconGravity="textStart" app:iconPadding="0dp" />
     </LinearLayout>
 </LinearLayout>

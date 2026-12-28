@@ -34,6 +34,9 @@ public class TransportActivity extends AppCompatActivity {
     private ActivityTransportBinding binding;
     private final List<FullApiModels.TransportItem> transportItems = new ArrayList<>();
     private final List<FullApiModels.TransportBookingItem> bookingItems = new ArrayList<>();
+    private TransportPilotUi pilotUi;
+    private final List<com.greensteps.mobile.data.network.TransportPilotApi.Order> pilotOrders=new ArrayList<>();
+    private boolean pilotOrdersFresh;
     private int mode = 0; // 0=trips, 1=rentals, 2=my bookings
     private RecyclerView.Adapter<VH> adapter;
 
@@ -45,6 +48,7 @@ public class TransportActivity extends AppCompatActivity {
         InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         binding.btnBack.setOnClickListener(v -> finish());
+        if(com.greensteps.mobile.BuildConfig.PILOT_CHECKOUT)pilotUi=new TransportPilotUi(this,getIntent().getBooleanExtra("guest_mode",false));
 
         adapter = new RecyclerView.Adapter<>() {
             @NonNull
@@ -55,7 +59,18 @@ public class TransportActivity extends AppCompatActivity {
 
             @Override
             public void onBindViewHolder(@NonNull VH holder, int position) {
-                if (mode == 2) {
+                if(mode==2&&pilotUi!=null){
+                    var o=pilotOrders.get(position);
+                    holder.b.tvTransportTitle.setText(o.details==null?"Đơn xe":o.details.name);
+                    holder.b.tvTransportSubtitle.setText(RidePlan.display(o.serviceStart)+" • "+(pilotOrdersFresh?"":"Bản lưu • ")+TransportPilotUi.status(o));
+                    holder.b.tvTransportPrice.setText(o.pricing==null?"":FormatUtils.formatVnd(o.pricing.total));
+                    Glide.with(holder.itemView).clear(holder.b.ivTransportThumb);
+                    holder.b.ivTransportThumb.setVisibility(View.GONE);
+                    holder.b.btnTransportAction.setVisibility(View.VISIBLE);
+                    holder.b.btnTransportAction.setText("Xem đơn");
+                    holder.b.btnTransportAction.setOnClickListener(v->pilotUi.open(o,TransportActivity.this::loadMyBookings));
+                    holder.itemView.setOnClickListener(v->pilotUi.open(o,TransportActivity.this::loadMyBookings));
+                } else if (mode == 2) {
                     FullApiModels.TransportBookingItem b = bookingItems.get(position);
                     holder.b.tvTransportTitle.setText(FormatUtils.safeText(b.title, "Vé xe #" + b.id));
                     holder.b.tvTransportSubtitle.setText(RidePlan.display(b.date) + " · " + RidePlan.status(b.status));
@@ -94,6 +109,7 @@ public class TransportActivity extends AppCompatActivity {
                         i.putExtra("kind", mode == 0 ? "trip" : "rental");
                         i.putExtra("title", t.getDisplayTitle());
                         i.putExtra("price", t.getPriceValue());
+                        i.putExtra("changeBookingId",getIntent().getStringExtra("changeBookingId"));i.putExtra("changeCapability",getIntent().getStringExtra("changeCapability"));i.putExtra("guest_mode",getIntent().getBooleanExtra("guest_mode",false));
                         startActivity(i);
                     });
                 }
@@ -101,7 +117,7 @@ public class TransportActivity extends AppCompatActivity {
 
             @Override
             public int getItemCount() {
-                return mode == 2 ? bookingItems.size() : transportItems.size();
+                return mode == 2 ? (pilotUi!=null?pilotOrders.size():bookingItems.size()) : transportItems.size();
             }
         };
 
@@ -124,6 +140,7 @@ public class TransportActivity extends AppCompatActivity {
         });
 
         if (getIntent().getBooleanExtra("orders",false)) binding.cgTransport.check(R.id.chipMyTransportBookings);
+        else if("trip".equals(getIntent().getStringExtra("changeKind")))binding.cgTransport.check(R.id.chipTrips);
         else binding.cgTransport.check(R.id.chipRentals);
     }
 
@@ -252,6 +269,10 @@ public class TransportActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
         ListFeedback.loading(binding.tvTransportEmpty, binding.pbTransport);
         binding.tvTransportEmpty.setVisibility(View.GONE);
+        if(pilotUi!=null){
+            pilotOrders.clear();adapter.notifyDataSetChanged();
+            pilotUi.orders((rows,fresh)->{if(version!=requestVersion)return;binding.pbTransport.setVisibility(View.GONE);pilotOrders.clear();pilotOrders.addAll(rows);pilotOrdersFresh=fresh;adapter.notifyDataSetChanged();binding.tvTransportEmpty.setText("Chưa có đơn xe đã lưu.");binding.tvTransportEmpty.setVisibility(rows.isEmpty()?View.VISIBLE:View.GONE);});return;
+        }
         if (!new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn()) {
             binding.pbTransport.setVisibility(View.GONE);
             binding.tvTransportEmpty.setText("Đăng nhập để xem vé và đơn thuê xe  →");

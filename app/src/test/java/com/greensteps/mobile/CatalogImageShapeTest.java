@@ -15,6 +15,6 @@ public class CatalogImageShapeTest {
             assertFalse(xml.contains("@style/TravelArch"));
         }
         assertTrue(catalog.contains("android:background=\"@color/gs_bg_canvas\""));
-        assertTrue(catalog.contains("android:paddingHorizontal=\"3dp\""));
+        assertTrue(catalog.contains("android:paddingHorizontal=\"2dp\""));
     }
 }

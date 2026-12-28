@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 90% Neutral Palette (uiuxsubfinal.md + GreenSteps Design System) -->
-    <color name="gs_bg_primary">#FFFFFF</color>
-    <color name="gs_bg_canvas">#F3F7F5</color>
-    <color name="gs_surface_subtle">#F3F6F4</color>
-    <color name="gs_border_hairline">#D7E0DA</color>
-    <color name="gs_text_primary">#1A2E22</color>
-    <color name="gs_text_secondary">#3D5A46</color>
-    <color name="gs_text_muted">#596C65</color>
+    <color name="gs_bg_primary">#FFFCF5</color>
+    <color name="gs_bg_canvas">#F4F0E6</color>
+    <color name="gs_surface_subtle">#ECE9DE</color>
+    <color name="gs_border_hairline">#DED8C9</color>
+    <color name="gs_text_primary">#202D26</color>
+    <color name="gs_text_secondary">#495448</color>
+    <color name="gs_text_muted">#68675B</color>
 
     <!-- 5% Brand & Sustainability Accent -->
-    <color name="gs_primary">#047857</color>
-    <color name="gs_primary_dark">#065F46</color>
-    <color name="gs_accent_emerald">#10B981</color>
-    <color name="gs_accent_mint_bg">#ECFDF5</color>
+    <color name="gs_primary">#184738</color>
+    <color name="gs_primary_dark">#123B2D</color>
+    <color name="gs_accent_emerald">#4C725C</color>
+    <color name="gs_accent_mint_bg">#ECF3E9</color>
 
     <!-- Semantic Status (Muted, high contrast, non-neon) -->
     <color name="gs_status_pending_text">#92400E</color>
@@ -24,6 +24,6 @@
     <color name="gs_transparent">#00000000</color>
     <bool name="gs_light_bars">true</bool>
     <color name="gs_on_primary">#FFFFFF</color>
-    <color name="gs_selected">#D9F99D</color>
-    <color name="gs_mint_surface">#ECFDF5</color>
+    <color name="gs_selected">#DDE7D9</color>
+    <color name="gs_mint_surface">#E6EDE1</color>
 </resources>

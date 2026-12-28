@@ -48,8 +48,13 @@ public class CatalogItem implements Serializable {
     public List<String> badges;
     public List<String> highlights;
     public Boolean bookingEnabled;
+    @SerializedName("is_partner") public Boolean isPartner;
+    @SerializedName("vender_id") public String venderId;
+    @SerializedName("catalog_status") public String catalogStatus;
+    public String source,status,priceStatus;
 
     public boolean isTour;
+    public List<String> pilotDepartures;
 
     public boolean isLodging() {
         if (isTour || type == null) return false;
@@ -107,23 +112,37 @@ public class CatalogItem implements Serializable {
         return descending ? -price : price;
     }
 
+    private static String displayBadge(String value){
+        if(value==null||value.trim().isEmpty())return "";
+        String raw=value.trim(),key=raw.toUpperCase(java.util.Locale.ROOT);
+        return switch(key){
+            case "NET-ZERO VERIFIED","NET ZERO VERIFIED" -> "Xác minh Net Zero";
+            case "GREEN","ECO","ECO_TRAVEL","BADGE_ECO_GREEN" -> "Du l\u1ecbch xanh";
+            case "BADGE_ECO_LOWCO2","LOWCO2","LOW_CO2" -> "Ph\u00e1t th\u1ea3i CO\u2082 th\u1ea5p";
+            default -> key.startsWith("BADGE_")?"":raw;
+        };
+    }
     public String getGstcBadgeText() {
-        if (badges != null && !badges.isEmpty()) {
-            return badges.get(0);
-        }
-        if (tags != null && !tags.isEmpty()) {
-            return tags.get(0);
-        }
+        for(List<String> list:java.util.Arrays.asList(badges,tags))if(list!=null)for(String value:list){String label=displayBadge(value);if(!label.isEmpty())return label;}
         return "";
     }
-
-    public String getMetaLine() {
-        String dest = (destination != null && !destination.trim().isEmpty()) ? destination.trim() : "Việt Nam";
-        String duration = (days != null && !days.trim().isEmpty()) ? days.trim() : (type != null ? type : "Trải nghiệm xanh");
-        if (duration.matches("[0-9]+")) duration += " ngày";
-        return dest + " • " + duration;
+    static String displayServiceType(String type) {
+        if(type==null||type.trim().isEmpty())return "Tr\u1ea3i nghi\u1ec7m xanh";
+        return switch(type.trim().toLowerCase(java.util.Locale.ROOT)){
+            case "stay","lodging","hotel","accommodation" -> "L\u01b0u tr\u00fa";
+            case "attraction","experience","activity" -> "Tham quan";
+            case "food","restaurant","dining" -> "\u1ea8m th\u1ef1c";
+            case "transport","transfer" -> "Di chuy\u1ec3n";
+            case "tour" -> "Tour xanh";
+            default -> type.trim();
+        };
     }
-
+    public String getMetaLine() {
+        String dest=(destination!=null&&!destination.trim().isEmpty())?destination.trim():"Vi\u1ec7t Nam";
+        String duration=(days!=null&&!days.trim().isEmpty())?days.trim():displayServiceType(type);
+        if(duration.matches("[0-9]+"))duration+=" ng\u00e0y";
+        return dest+" \u2022 "+duration;
+    }
     private void writeObject(ObjectOutputStream out) throws IOException {
         out.writeObject(new Gson().toJson(this));
     }
@@ -157,7 +176,9 @@ public class CatalogItem implements Serializable {
             this.badges = parsed.badges;
             this.highlights = parsed.highlights;
             this.bookingEnabled = parsed.bookingEnabled;
-            this.isTour = parsed.isTour;
+            this.isPartner=parsed.isPartner;this.venderId=parsed.venderId;this.catalogStatus=parsed.catalogStatus;
+            this.source=parsed.source;this.status=parsed.status;this.priceStatus=parsed.priceStatus;
+            this.isTour = parsed.isTour;this.pilotDepartures=parsed.pilotDepartures;
         }
     }
 }

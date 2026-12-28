@@ -10,6 +10,11 @@
         <item name="colorOnPrimary">@color/gs_on_primary</item>
         <item name="colorSecondaryContainer">@color/gs_selected</item>
         <item name="colorSecondary">@color/gs_accent_emerald</item>
+        <item name="colorOnSecondary">@color/gs_on_primary</item>
+        <item name="colorOnSecondaryContainer">@color/gs_text_primary</item>
+        <item name="colorError">@color/gs_status_error_text</item>
+        <item name="colorErrorContainer">@color/gs_status_error_bg</item>
+        <item name="colorOnErrorContainer">@color/gs_status_error_text</item>
         <item name="colorSurfaceContainerHigh">@color/gs_bg_primary</item>
         <item name="colorSurfaceContainer">@color/gs_bg_canvas</item>
         <item name="colorSurface">@color/gs_bg_primary</item>
@@ -19,6 +24,24 @@
         <item name="android:navigationBarColor">@color/gs_bg_primary</item>
         <item name="android:fontFamily">@font/be_vietnam_pro</item>
         <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="materialButtonStyle">@style/Widget.GreenSteps.PrimaryButton</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.GreenSteps.OutlinedButton</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.GreenSteps.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.GreenSteps.HeadlineMedium</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.GreenSteps.TitleLarge</item>
+    </style>
+
+    <style name="TextAppearance.GreenSteps.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="TextAppearance.GreenSteps.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="TextAppearance.GreenSteps.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/be_vietnam_pro_medium</item>
+        <item name="android:letterSpacing">-0.01</item>
     </style>
 
     <style name="ShapeAppearance.GreenSteps.Circle" parent="">
@@ -42,6 +65,7 @@
         <item name="cornerRadius">@dimen/gs_radius_control</item>
         <item name="android:stateListAnimator">@animator/gs_press</item>
         <item name="android:textAllCaps">false</item>
+        <item name="fontFamily">@font/be_vietnam_pro_medium</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:textSize">15sp</item>
     </style>
@@ -53,6 +77,7 @@
         <item name="cornerRadius">@dimen/gs_radius_control</item>
         <item name="android:stateListAnimator">@animator/gs_press</item>
         <item name="android:textAllCaps">false</item>
+        <item name="fontFamily">@font/be_vietnam_pro_medium</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:textSize">14sp</item>
     </style>
@@ -100,7 +125,7 @@
     </style>
     <style name="ShapeAppearance.GreenSteps.CatalogPhoto" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
+        <item name="cornerSize">6dp</item>
     </style>
     <style name="TravelArch" parent="">
         <item name="cornerFamily">rounded</item>

@@ -18,11 +18,10 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
-    <FrameLayout
-        android:id="@+id/fragmentContainer"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+    <FrameLayout android:id="@+id/worldViewport" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <com.greensteps.mobile.ui.ThemeBackdropView android:id="@+id/mainWorldBackdrop" android:layout_width="match_parent" android:layout_height="match_parent"/>
+        <com.greensteps.mobile.ui.WavePageContainer android:id="@+id/fragmentContainer" android:layout_width="match_parent" android:layout_height="match_parent"/>
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"

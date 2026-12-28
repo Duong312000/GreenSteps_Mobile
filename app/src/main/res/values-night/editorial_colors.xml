@@ -1,0 +1,9 @@
+<resources>
+    <color name="gs_quiet_paper">#D119271F</color>
+    <color name="gs_quiet_middle">#8C19271F</color>
+    <color name="gs_quiet_edge">#0019271F</color>
+    <color name="gs_passport_paper">#ED19271F</color>
+    <color name="gs_passport_edge">#A819271F</color>
+    <color name="gs_fav_glass">#E819271F</color>
+    <color name="gs_passport_rule">#9BC6AF</color>
+</resources>

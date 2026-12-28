@@ -33,6 +33,7 @@ public class AiChatActivity extends AppCompatActivity {
     static class ChatTurn {
         final String role;
         final String text;
+        boolean replyExpanded;
         ItineraryModels.AiChatResponse answer;
         String placeQuery, placeDestination;
         StopDraft stopDraft;
@@ -44,16 +45,24 @@ public class AiChatActivity extends AppCompatActivity {
     }
 
     private ActivityAiChatBinding binding;
+    private Panel panel;
+    private TripCompanionPanel companion;
+    @Override protected void onResume() {
+        super.onResume();
+        if(companion!=null){companion.resume();return;}
+        if (panel != null) panel.refreshLatestDraft();
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(getIntent().getBooleanExtra(TripCompanionPanel.MODE,false)){companion=new TripCompanionPanel(this);return;}
         binding = ActivityAiChatBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        Panel panel = new Panel(this, binding, () -> {});
+        panel = new Panel(this, binding, () -> {});
         String prompt = getIntent().getStringExtra("initialPrompt");
         if (savedInstanceState == null && prompt != null && !prompt.isEmpty()) {
             binding.etChatInput.setText(prompt);
@@ -61,6 +70,12 @@ public class AiChatActivity extends AppCompatActivity {
         }
     }
 
+    @Override protected void onPause(){if(companion!=null)companion.pause();super.onPause();}
+    @Override protected void onDestroy(){if(companion!=null)companion.dispose();super.onDestroy();}
+    @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data){
+        if(companion!=null&&companion.voiceResult(requestCode,resultCode,data))return;
+        super.onActivityResult(requestCode,resultCode,data);
+    }
     static final class Panel {
         private final AppCompatActivity host;
         private final ActivityAiChatBinding binding;
@@ -110,6 +125,8 @@ public class AiChatActivity extends AppCompatActivity {
                 new AssistantCards(host,holder.b.replyActions).render(t.answer, t.placeQuery, t.stopDraft,
                         question -> offerDraft(question, t.placeDestination), savePlan,
                         question -> offerDraft(question, null));
+                if(t.answer!=null&&!"lookup_booking".equals(t.answer.action)&&!"resend_ticket".equals(t.answer.action))AppActionRouter.render(host,holder.b.replyActions,t.answer,null,0,null);
+                AgentReplyUi.bind(holder.b.tvChatText,holder.b.replyActions,!isUser,t.replyExpanded,value->t.replyExpanded=value);
                 holder.b.retryMessage.setVisibility(t == failed ? android.view.View.VISIBLE : android.view.View.GONE);
                 holder.b.retryMessage.setOnClickListener(v -> {
                     if (disposed || t != failed || !binding.btnSendChat.isEnabled()) return;
@@ -132,6 +149,11 @@ public class AiChatActivity extends AppCompatActivity {
         binding.rvChat.setAdapter(adapter);
 
         configureTrip();
+        refreshLatestDraft();
+        binding.quickExplore.setOnClickListener(v -> offerDraft("Gợi ý cho tôi một điểm đến phù hợp.",null));
+        binding.quickBudget.setOnClickListener(v -> offerDraft("Giúp tôi tính ngân sách cho chuyến đi.",null));
+        binding.quickTrips.setOnClickListener(v -> offerDraft("Mở chuyến đi của tôi",null));
+        showBuilder(false);
         binding.newChat.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
                 .setTitle("Bắt đầu chat mới?")
                 .setMessage("Đoạn chat hiện tại sẽ đóng. Các lựa chọn chuyến đi, bản nháp chưa gửi và lịch đã lưu vẫn được giữ.")
@@ -144,7 +166,7 @@ public class AiChatActivity extends AppCompatActivity {
                     failed = null;
                     binding.aiStatus.setVisibility(android.view.View.GONE);
                     binding.btnSendChat.setEnabled(true);
-                    showBuilder(true);
+                    showBuilder(false);
                     binding.tripBuilder.scrollTo(0,0);
                     if (onRestart != null) onRestart.run();
                 }).show());
@@ -157,6 +179,25 @@ public class AiChatActivity extends AppCompatActivity {
         binding.btnSendChat.setOnClickListener(v -> sendMessage());
 
         }
+        void refreshLatestDraft() {
+            if (disposed) return;
+            var store = new com.greensteps.mobile.data.local.LocalTourDraftStore(host);
+            var list = store.list();
+            binding.continueLastDraft.setVisibility(list.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (list.isEmpty()) { binding.continueLastDraft.setOnClickListener(null); return; }
+            var draft = list.get(0);
+            String prefix="TIẾP TỤC CHUYẾN ĐI";
+            android.text.SpannableString recentText=new android.text.SpannableString(prefix+"\n"+draft.title+" · "+draft.days+" ngày");
+            recentText.setSpan(new android.text.style.RelativeSizeSpan(.82f),0,prefix.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            recentText.setSpan(new android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(host,R.color.gs_text_secondary)),0,prefix.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            binding.continueLastDraft.setText(recentText);
+            binding.continueLastDraft.setOnClickListener(v -> {
+                if (store.load(draft.id) == null) { refreshLatestDraft(); return; }
+                host.startActivity(new android.content.Intent(host,ScheduleEditorActivity.class)
+                        .putExtra("id",draft.id).putExtra("title",draft.title).putExtra("local_draft",true)
+                        .putExtra("source_tour_id",store.sourceTourFor(draft.id)));
+            });
+        }
         void dispose() { disposed = true; if (matchingTours != null) matchingTours.cancel(); if (inFlight != null) inFlight.cancel(); }
         boolean hasMessages() { return !messages.isEmpty(); }
 
@@ -164,11 +205,16 @@ public class AiChatActivity extends AppCompatActivity {
         boolean switching = edit != (binding.tripBuilder.getVisibility() == android.view.View.VISIBLE);
         binding.tripBuilder.setVisibility(edit ? android.view.View.VISIBLE : android.view.View.GONE);
         binding.prompts.setVisibility(edit ? android.view.View.VISIBLE : android.view.View.GONE);
-        binding.rvChat.setVisibility(edit ? android.view.View.GONE : android.view.View.VISIBLE);
-        binding.chatTools.setVisibility(hasMessages() ? android.view.View.VISIBLE : android.view.View.GONE);
-        binding.editJourney.setVisibility(hasMessages() ? android.view.View.VISIBLE : android.view.View.GONE);
-        binding.editJourney.setText(edit ? R.string.back_chat : R.string.change_trip);
-        if (switching) Motion.rise(edit ? binding.tripBuilder : binding.rvChat);
+        binding.rvChat.setVisibility(!edit && hasMessages() ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.chatWelcome.setVisibility(!edit && !hasMessages() ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.chatTools.setVisibility(android.view.View.VISIBLE);
+        binding.newChat.setVisibility(hasMessages() ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.editJourney.setText(edit ? "Trò chuyện" : "Lập lịch trình");
+        if (switching) {
+            // Do not fade the whole chat controls: late frames otherwise make them look disabled.
+            android.view.View visible=edit ? binding.tripBuilder : hasMessages() ? binding.rvChat : binding.chatWelcome;
+            visible.animate().cancel();visible.setAlpha(1f);visible.setTranslationY(0f);
+        }
         if (edit) androidx.core.view.WindowCompat.getInsetsController(host.getWindow(), binding.getRoot())
                 .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
     }
@@ -196,7 +242,7 @@ public class AiChatActivity extends AppCompatActivity {
 
     void suggestDestination(String name) {
         if (name == null || name.trim().isEmpty() || disposed) return;
-        if (hasMessages()) showBuilder(true);
+        showBuilder(true);
         plannedStop = null;
         customPlace = name.trim();
         place = java.util.Arrays.asList(destinations).indexOf(customPlace);
@@ -274,11 +320,7 @@ public class AiChatActivity extends AppCompatActivity {
         android.view.View[] checks = {binding.tripCheck0, binding.tripCheck1, binding.tripCheck2, binding.tripCheck3};
         for (int i = 0; i < checks.length; i++) {
             android.view.View tile = (android.view.View) checks[i].getParent();
-            if (tile.isSelected() != (place == i)) {
-                float alpha = place == i ? 1f : .70f;
-                if (Motion.enabled()) tile.animate().alpha(alpha).setDuration(180).start();
-                else tile.setAlpha(alpha);
-            } else if (!tile.isSelected() && !tile.isLaidOut()) tile.setAlpha(.70f);
+            tile.animate().cancel();tile.setAlpha(1f);
             checks[i].setVisibility(i == place ? android.view.View.VISIBLE : android.view.View.GONE);
             ((android.view.View)checks[i].getParent()).setSelected(i == place);
         }
@@ -357,6 +399,7 @@ public class AiChatActivity extends AppCompatActivity {
     }
 
     private void send(String text, boolean retry) {
+        if(!retry){EnvironmentTheme theme=EnvironmentTheme.detect(text);if(theme==null&&!EnvironmentTheme.explicitAmbiguous(text)&&generated.equals(text))theme=EnvironmentVisuals.destinationContext(destination());EnvironmentVisuals.activateContext(host,theme);}
         if (generated.equals(text)) {
             if (!history.isEmpty() && !ExploreFilters.normalize(destination()).equals(ExploreFilters.normalize(threadPlace))) {
                 resetContext();
@@ -382,7 +425,7 @@ public class AiChatActivity extends AppCompatActivity {
         showBuilder(false);
 
         ItineraryModels.AiChatRequest request = new ItineraryModels.AiChatRequest(text, previous);
-        request.sessionId = sessionId;
+        request.sessionId = sessionId;request.agentMode=true;
         request.plannerState = activePlan;
         request.currentTours = currentTours;
         if (generated.equals(text)) {
@@ -429,13 +472,16 @@ public class AiChatActivity extends AppCompatActivity {
     }
 
     private void requestAnswer(String text, ItineraryModels.AiChatRequest request, boolean structured, StopDraft stopDraft) {
-        inFlight = structured ? ApiClient.get(host).planChat(request) : ApiClient.get(host).chatAi(request);
+        final String requestAccount=AppActionRouter.account(host);
+        boolean support=structured||Boolean.TRUE.equals(request.agentMode);
+        inFlight = support ? ApiClient.get(host).planChat(request) : ApiClient.get(host).chatAi(request);
         inFlight.enqueue(new Callback<>() {
                     @Override
                     public void onResponse(@NonNull Call<ItineraryModels.AiChatResponse> call,
                                            @NonNull Response<ItineraryModels.AiChatResponse> response) {
                         if (disposed || call != inFlight || host.isDestroyed() || host.isFinishing()) return;
-                        if (structured && (response.code() == 404 || response.code() == 405)) {
+                        if (support && (response.code() == 404 || response.code() == 405)) {
+                            request.agentMode=false;
                             requestAnswer(text, request, false, stopDraft);
                             return;
                         }
@@ -446,6 +492,7 @@ public class AiChatActivity extends AppCompatActivity {
                             return;
                         }
                         var answer = response.body();
+                        boolean sameAgentAccount=requestAccount.equals(AppActionRouter.account(host));if(!sameAgentAccount)answer.appActions=null;
                         if (android.text.TextUtils.isEmpty(answer.reply) && android.text.TextUtils.isEmpty(answer.answer)
                                 && (!answer.success || android.text.TextUtils.isEmpty(answer.message))) {
                             onFailure(call, new java.io.IOException("Empty reply"));
@@ -460,8 +507,8 @@ public class AiChatActivity extends AppCompatActivity {
                         if (answer.itinerary != null && answer.itinerary.usable()) activePlan = answer.itinerary;
                         if (answer.tours != null && !answer.tours.isEmpty()) currentTours = answer.tours;
                         messages.add(turn);
-                        if (structured && (answer.tours == null || answer.tours.isEmpty()) &&
-                                (answer.itinerary == null || !answer.itinerary.usable())) matchCatalog(turn);
+                        if (structured && !"lookup_booking".equals(answer.action) && !"resend_ticket".equals(answer.action) && (answer.tours == null || answer.tours.isEmpty()) &&
+                                (answer.itinerary == null || !answer.itinerary.usable()) && (answer.appActions==null||answer.appActions.isEmpty())) matchCatalog(turn);
                         Map<String, String> botHist = new HashMap<>();
                         botHist.put("role", "assistant");
                         botHist.put("content", reply);
@@ -469,6 +516,7 @@ public class AiChatActivity extends AppCompatActivity {
                         adapter.notifyItemInserted(messages.size() - 1);
                         LinearLayoutManager manager = (LinearLayoutManager) binding.rvChat.getLayoutManager();
                         if (manager != null) manager.scrollToPositionWithOffset(messages.size()-1,0);
+                        if(sameAgentAccount&&binding.getRoot().isShown()&&AppActionRouter.executeDirect(host,answer,text,null,0))adapter.notifyItemChanged(messages.size()-1);
                     }
 
                     @Override

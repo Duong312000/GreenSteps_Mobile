@@ -63,7 +63,7 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.greensteps.mobile.ui.CinematicButton
             android:id="@+id/btnCheckStatusNow"
             style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="0dp"

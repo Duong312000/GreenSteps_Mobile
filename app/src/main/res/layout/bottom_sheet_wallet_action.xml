@@ -57,7 +57,7 @@
     <EditText android:id="@+id/bank" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/bank_name" android:inputType="textCapWords"/>
     <EditText android:id="@+id/holder" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/bank_holder" android:inputType="textCapWords"/>
     <TextView android:id="@+id/formError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/gs_status_error_text" android:accessibilityLiveRegion="polite"/>
-    <com.google.android.material.button.MaterialButton
+    <com.greensteps.mobile.ui.CinematicButton
         android:id="@+id/btnSheetConfirm"
         style="@style/Widget.GreenSteps.PrimaryButton"
         android:layout_width="match_parent"

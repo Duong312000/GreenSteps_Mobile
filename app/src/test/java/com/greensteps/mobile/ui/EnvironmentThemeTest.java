@@ -1,0 +1,16 @@
+package com.greensteps.mobile.ui;
+import org.junit.Test;import static org.junit.Assert.*;
+public class EnvironmentThemeTest {
+ @Test public void landscapesAndVietnameseBoundary(){assertEquals(EnvironmentTheme.SEA,EnvironmentTheme.detect("bi\u1ec3n"));assertEquals(EnvironmentTheme.FOREST,EnvironmentTheme.detect("r\u1eebng th\u00f4ng"));assertEquals(EnvironmentTheme.MOUNTAIN,EnvironmentTheme.detect("n\u00fai"));assertEquals(EnvironmentTheme.COUNTRYSIDE,EnvironmentTheme.detect("c\u00e1nh \u0111\u1ed3ng"));assertEquals(EnvironmentTheme.HERITAGE,EnvironmentTheme.detect("ph\u1ed1 c\u1ed5"));assertNull(EnvironmentTheme.detect("Bi\u00ean H\u00f2a"));assertNull(EnvironmentTheme.detect("\u0110i\u1ec7n Bi\u00ean"));assertNull(EnvironmentTheme.detect("bien hoa"));assertNull(EnvironmentTheme.detect("dien bien"));assertNull(EnvironmentTheme.detect("bi\u1ec3n v\u00e0 n\u00fai"));assertNull(EnvironmentTheme.detect("Kh\u00e1ch s\u1ea1n"));}
+ @Test public void genericMatchesButNotSpecificLocation(){assertTrue(EnvironmentTheme.matches("bi\u1ec3n","Tour biển Nha Trang"));assertNull(EnvironmentTheme.detect("Nha Trang"));assertNull(EnvironmentTheme.detect("Đà Lạt"));assertNull(EnvironmentTheme.detect("trekking"));assertNull(EnvironmentTheme.detect("nghỉ dưỡng"));assertTrue(EnvironmentTheme.matches("r\u1eebng th\u00f4ng","V\u01b0\u1eddn qu\u1ed1c gia C\u00fac Ph\u01b0\u01a1ng"));assertFalse(EnvironmentTheme.matches("Ph\u00fa Y\u00ean","Nha Trang"));assertTrue(EnvironmentTheme.matches("Ph\u00fa Y\u00ean","Tour Ph\u00fa Y\u00ean 3 ng\u00e0y"));assertFalse(EnvironmentTheme.matches("bi\u1ec3n","Bi\u00ean H\u00f2a"));assertFalse(EnvironmentTheme.matches("n\u00fai Fansipan","n\u00fai T\u00e0 X\u00f9a"));assertEquals(EnvironmentTheme.FOREST,EnvironmentTheme.detect("R\u1eebng th\u00f4ng \u0110\u00e0 L\u1ea1t"));}
+ @Test public void experienceSignalsAndAmbiguity(){assertEquals(EnvironmentTheme.SEA,EnvironmentTheme.detect("lặn san hô"));assertEquals(EnvironmentTheme.MOUNTAIN,EnvironmentTheme.detect("săn mây"));assertEquals(EnvironmentTheme.COUNTRYSIDE,EnvironmentTheme.detect("farmstay"));assertEquals(EnvironmentTheme.HERITAGE,EnvironmentTheme.detect("bảo tàng"));assertEquals(EnvironmentTheme.FLOWERS,EnvironmentTheme.detect("ngắm hoa"));assertNull(EnvironmentTheme.detect("check-in"));assertNull(EnvironmentTheme.detect("cắm trại"));}
+ @Test public void flowerPhrasesTakePrecedenceOverFieldAndIsland(){
+  for(String q:new String[]{"v\u01b0\u1eddn hoa", "c\u00e1nh \u0111\u1ed3ng hoa", "hoa anh \u0111\u00e0o", "mai anh \u0111\u00e0o", "c\u1ea9m t\u00fa c\u1ea7u", "hoa \u0111\u00e0o", "m\u00f9a hoa"})assertEquals(q,EnvironmentTheme.FLOWERS,EnvironmentTheme.detect(q));
+  assertEquals(EnvironmentTheme.FLOWERS,EnvironmentTheme.detect("V\u01b0\u1eddn hoa \u0110\u00e0 L\u1ea1t"));
+  assertEquals(EnvironmentTheme.COUNTRYSIDE,EnvironmentTheme.detect("c\u00e1nh \u0111\u1ed3ng"));
+  assertNull(EnvironmentTheme.detect("Bi\u00ean H\u00f2a"));assertNull(EnvironmentTheme.detect("H\u00f2a B\u00ecnh"));
+  assertTrue(EnvironmentTheme.matches("m\u00f9a hoa","V\u01b0\u1eddn c\u1ea9m t\u00fa c\u1ea7u"));
+  assertFalse(EnvironmentTheme.matches("m\u00f9a hoa","Bi\u00ean H\u00f2a"));
+  assertFalse(EnvironmentTheme.matches("v\u01b0\u1eddn hoa \u0110\u00e0 L\u1ea1t","V\u01b0\u1eddn hoa M\u1ed9c Ch\u00e2u"));
+ }
+}

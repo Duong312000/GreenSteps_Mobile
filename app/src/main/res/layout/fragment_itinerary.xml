@@ -1,25 +1,36 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/gs_bg_canvas" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="6dp">
-        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/ui_tro_ly_ai" android:textStyle="bold" android:textSize="22sp" android:textColor="@color/gs_text_primary"/>
-        <com.greensteps.mobile.ui.TrailView android:layout_width="64dp" android:layout_height="25dp"
-                android:layout_marginEnd="6dp" android:importantForAccessibility="no"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/togglePlans" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="wrap_content" android:paddingHorizontal="12dp" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/ui_lich_trinh_da_luu"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/itineraryWorldRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/gs_bg_canvas" android:orientation="vertical">
+    <LinearLayout android:id="@+id/itineraryHeaderSurface" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="3dp" android:background="@color/gs_bg_primary">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/ui_tro_ly_ai" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="20sp" android:textColor="@color/gs_text_primary"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/togglePlans" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:paddingHorizontal="8dp" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/ui_lich_trinh_da_luu" android:textSize="12sp" android:textColor="@color/gs_primary" app:icon="@drawable/ic_chevron_right" app:iconGravity="textEnd" app:iconSize="15dp" app:iconTint="@color/gs_primary"/>
     </LinearLayout>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/welcome" android:layout_marginHorizontal="16dp" android:clipToOutline="true" android:background="@drawable/gs_mist">
-            <com.greensteps.mobile.ui.LivingPhoto android:id="@+id/plannerCover" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:background="@drawable/gs_planner_scrim" android:paddingStart="18dp" android:paddingEnd="16dp" android:paddingTop="22dp" android:paddingBottom="12dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  app:fontFamily="serif" android:fontFamily="serif" android:textSize="28sp" android:textColor="#FFFFFF" android:textStyle="bold" android:text="@string/ui_ban_muon_di_dau" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:textSize="13sp" android:paddingEnd="44dp" android:textColor="#EBF6E5" android:text="@string/trip_intro" android:layout_marginBottom="12dp" android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-            </LinearLayout>
-
-    </FrameLayout>
-    <com.google.android.material.button.MaterialButton android:id="@+id/startPlan"
-        style="@style/Widget.GreenSteps.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp" android:text="Tạo lịch trình" app:backgroundTint="@color/gs_selected" android:textColor="@color/gs_text_primary" app:iconTint="@color/gs_text_primary"
-        app:icon="@drawable/ic_add" app:iconGravity="textStart"/>
+    <LinearLayout android:id="@+id/welcome" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="116dp" android:layout_marginHorizontal="0dp" android:layout_marginTop="0dp"
+        android:background="@drawable/gs_editorial_intro" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="5dp" android:paddingBottom="12dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="0dp" android:paddingEnd="12dp"
+            android:paddingVertical="5dp">
+            <TextView android:id="@+id/plannerIntroEyebrow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="HÀNH TRÌNH CỦA BẠN" android:textSize="10sp"
+                android:textColor="@color/gs_primary" android:fontFamily="@font/be_vietnam_pro_medium" android:letterSpacing="0.09"/>
+            <TextView android:id="@+id/plannerIntroTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="23sp" android:textColor="@color/gs_text_primary"
+                android:layout_marginTop="5dp" android:text="@string/ui_ban_muon_di_dau"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="12sp" android:textColor="@color/gs_text_secondary" android:layout_marginTop="4dp"
+                android:text="@string/trip_intro"/>
+        </LinearLayout>
+        <com.google.android.material.imageview.ShapeableImageView android:id="@+id/plannerCover"
+            android:layout_width="100dp" android:layout_height="100dp" android:scaleType="centerCrop"
+            app:shapeAppearance="@style/ShapeAppearance.GreenSteps.CatalogPhoto"
+            android:contentDescription="@null" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <com.greensteps.mobile.ui.CinematicButton android:id="@+id/startPlan"
+        style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="start" android:layout_marginStart="18dp" android:layout_marginTop="0dp"
+        android:text="Tạo lịch trình" android:textSize="13sp" android:minHeight="48dp"
+        android:textColor="@color/gs_primary" app:strokeWidth="0dp" app:backgroundTint="@android:color/transparent"
+        app:cornerRadius="6dp" app:icon="@drawable/ic_add" app:iconSize="16dp" app:iconTint="@color/gs_primary" app:iconGravity="textStart"/>
     <include android:id="@+id/chat" layout="@layout/activity_ai_chat" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
     <androidx.core.widget.NestedScrollView android:id="@+id/plans" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

@@ -69,6 +69,10 @@ public class BookingDetailActivity extends AppCompatActivity {
         com.greensteps.mobile.util.InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         bookingId = getIntent().getStringExtra("bookingId");
+        if(bookingId!=null&&(bookingId.startsWith("BKS-G-")||bookingId.startsWith("BKT-G-"))&&new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn()){
+            startActivity(new android.content.Intent(this,GuestOrderManagementActivity.class).putExtra("bookingId",bookingId).putExtra("account_order",true));
+            finish();return;
+        }
         binding.btnBack.setOnClickListener(v -> finish());
 
         refreshActions();
@@ -92,6 +96,13 @@ public class BookingDetailActivity extends AppCompatActivity {
                     BookingModels.BookingItem b = response.body().booking;
                     if (!bookingId.equals(b.id)) { detailError(); return; }
                     current = b;
+                    var session=new com.greensteps.mobile.data.local.SessionManager(BookingDetailActivity.this);
+                    if(session.isLoggedIn()&&com.greensteps.mobile.data.local.TripHubData.validId(session.getUserId())){
+                        String scope="account:"+session.getUserId();
+                        new com.greensteps.mobile.data.local.TripHubCache(BookingDetailActivity.this).updateTicket(scope,b);
+                        var rows=com.greensteps.mobile.data.local.TripHubData.orders(java.util.List.of(b));
+                        if(!rows.isEmpty())com.greensteps.mobile.util.TripReminders.refreshOrder(BookingDetailActivity.this,scope,rows.get(0));
+                    }
                     refreshActions();
                     binding.tvBookingDetailSummary.setOnClickListener(null);
                     binding.tvBookingDetailSummary.setText(
@@ -160,6 +171,7 @@ public class BookingDetailActivity extends AppCompatActivity {
         }
         busy = true;
         refreshActions();
+        invalidateSavedTicket();
         ApiClient.get(this).createChangeRequest(new FullApiModels.ChangeRequestCreate(current, date, reason))
                 .enqueue(new SimpleToastCallback("Đã gửi yêu cầu đổi lịch!"));
     }
@@ -175,13 +187,20 @@ public class BookingDetailActivity extends AppCompatActivity {
                     if (busy) return;
                     busy = true;
                     refreshActions();
+                    invalidateSavedTicket();
                     ApiClient.get(this).requestBookingRefund(new FullApiModels.RefundRequestBody(bookingId,
                             reason.getText().toString().trim())).enqueue(new SimpleToastCallback("Đã gửi yêu cầu hoàn tiền."));
                 }).show();
     }
 
+    private void invalidateSavedTicket(){
+        var session=new com.greensteps.mobile.data.local.SessionManager(this);
+        if(session.isLoggedIn()&&com.greensteps.mobile.data.local.TripHubData.validId(session.getUserId()))
+            new com.greensteps.mobile.data.local.TripHubCache(this).invalidateTicket("account:"+session.getUserId(),bookingId);
+    }
     private void submitCancel() {
         if (bookingId == null) return;
+        invalidateSavedTicket();
         ApiClient.get(this).cancelBooking(new BookingModels.CancelBookingRequest(bookingId, "Khách hủy đơn"))
                 .enqueue(new SimpleToastCallback("Đã gửi yêu cầu hủy đơn!"));
     }

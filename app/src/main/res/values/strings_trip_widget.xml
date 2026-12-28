@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_widget_name">Lịch đi GreenSteps</string>
+    <string name="trip_widget_description">Mốc giờ theo lịch khách đã chọn, không hiện địa điểm hay vé.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_trip_create">L&#234;n l&#7883;ch chuy&#7871;n &#273;i</string>
+    <string name="first_trip_orders">&#272;&#417;n &#273;&#7863;t d&#7883;ch v&#7909;</string>
+    <string name="first_trip_optimize">T&#7889;i &#432;u tuy&#7871;n &#273;&#432;&#7901;ng</string>
+    <string name="first_trip_optimize_choose_day">Ch&#7885;n m&#7897;t ng&#224;y &#273;&#7875; t&#7889;i &#432;u tuy&#7871;n</string>
+    <string name="first_trip_optimize_minimum">T&#7889;i &#432;u tuy&#7871;n (t&#7915; 4 &#273;i&#7875;m)</string>
+    <string name="first_trip_optimize_limit">T&#7889;i &#432;u tuy&#7871;n (t&#7889;i &#273;a 27 &#273;i&#7875;m)</string>
+</resources>

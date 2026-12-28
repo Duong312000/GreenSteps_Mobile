@@ -101,7 +101,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
+    <com.greensteps.mobile.ui.CinematicButton
         android:id="@+id/btnSubmitPost"
         style="@style/Widget.GreenSteps.PrimaryButton"
         android:layout_width="match_parent"

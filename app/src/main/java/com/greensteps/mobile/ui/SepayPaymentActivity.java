@@ -152,6 +152,10 @@ public class SepayPaymentActivity extends AppCompatActivity {
                         String pStatus = res.booking != null ? res.booking.paymentStatus : null;
                         String aStatus = res.payment != null ? res.payment.status : null;
 
+                        if((bookingId.startsWith("BTR-G-")||bookingId.startsWith("BKI-G-"))&&"reconciliation_required".equals(aStatus)){
+                            binding.tvSepayPollStatus.setText("Giao dịch cần đối soát. Không thanh toán lại; xem trạng thái trong đơn xe.");
+                            return;
+                        }
                         BookingStateMachine.State state = BookingStateMachine.fromBackend(bStatus, pStatus, aStatus);
                         if (state == BookingStateMachine.State.SUCCESS
                                 || state == BookingStateMachine.State.FAILED
@@ -159,7 +163,7 @@ public class SepayPaymentActivity extends AppCompatActivity {
                             isSettled = true;
                             isPollingActive = false;
                             pollHandler.removeCallbacks(pollTask);
-                            sessionManager.clearPendingPayment();
+                            if(!bookingId.startsWith("BTR-G-")&&!bookingId.startsWith("BKI-G-"))sessionManager.clearPendingPayment();
 
                             if (state == BookingStateMachine.State.SUCCESS) {
                                 NotificationHelper.showBookingNotification(
@@ -169,9 +173,19 @@ public class SepayPaymentActivity extends AppCompatActivity {
                                 );
                             }
 
+                            if(bookingId.startsWith("BKI-G-")){startActivity(new Intent(SepayPaymentActivity.this,BundleCartActivity.class).putExtra("bundleId",bookingId).putExtra("guest_mode",getIntent().getBooleanExtra("guest_checkout",false)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));finish();return;}
+                            if(bookingId.startsWith("BTR-G-")){
+                                var transportStore=new com.greensteps.mobile.data.local.TransportPilotStore(SepayPaymentActivity.this,getIntent().getBooleanExtra("guest_checkout",!sessionManager.isLoggedIn())?null:sessionManager.getUserId());
+                                for(var o:transportStore.list())if(bookingId.equals(o.id)){o.status=bStatus;o.paymentStatus=pStatus;if("deposit".equals(bStatus))o.bookingStatus="deposit";transportStore.remember(o);break;}
+                                startActivity(new Intent(SepayPaymentActivity.this,TransportActivity.class).putExtra("orders",true).putExtra("guest_mode",getIntent().getBooleanExtra("guest_checkout",false)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                                finish();return;
+                            }
                             Intent result = new Intent(SepayPaymentActivity.this, BookingResultActivity.class);
                             result.putExtra("bookingId", bookingId);
                             result.putExtra("status", state.name());
+                            result.putExtra("capability",capability);
+                            result.putExtra("guest_checkout",getIntent().getBooleanExtra("guest_checkout",!sessionManager.isLoggedIn()));
+                            if(!sessionManager.isLoggedIn())new com.greensteps.mobile.data.local.GuestReceiptStore(SepayPaymentActivity.this).save(bookingId,capability);
                             startActivity(result);
                             finish();
                         }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
+    android:id="@+id/profileWorldRoot" android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/gs_bg_canvas"
     android:fillViewport="true">
@@ -12,105 +12,82 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/gs_paper" android:clipToOutline="true">
-        <com.greensteps.mobile.ui.LivingPhoto android:id="@+id/profileCover" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null"/>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/gs_cover_fade" android:paddingTop="124dp" android:paddingBottom="18dp" android:paddingHorizontal="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            >
-
-            <ImageView
-                android:id="@+id/profileAvatar"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:background="@drawable/bg_circle_mint"
-                android:contentDescription="@string/ui_anh_dai_dien_description"
-                android:padding="12dp"
-                android:src="@drawable/ic_nav_profile" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvProfileName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="@string/ui_tv_profile_name"
-                    android:textColor="@color/gs_white"
-                    app:fontFamily="serif" android:fontFamily="serif" android:textSize="21sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvProfileEmail"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/gs_accent_mint_bg"
-                    android:textSize="12sp" />
+        <LinearLayout android:id="@+id/passportCover" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/gs_passport_sheet" android:paddingStart="19dp" android:paddingEnd="13dp"
+            android:paddingTop="12dp" android:paddingBottom="13dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <ImageView android:layout_width="25dp" android:layout_height="25dp" android:src="@drawable/greensteps_logo_header"
+                    android:contentDescription="@null" android:importantForAccessibility="no"/>
+                <TextView android:id="@+id/passportTitle" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:layout_marginStart="8dp" android:letterSpacing="0.06"
+                    android:text="Hộ chiếu du lịch xanh" android:textSize="12sp" android:fontFamily="@font/be_vietnam_pro_medium"
+                    android:textColor="@color/gs_primary"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnEditProfile"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="48dp"
+                    android:paddingHorizontal="6dp" android:textSize="12sp" android:textColor="@color/gs_primary" android:text="@string/ui_btn_edit_profile" android:visibility="gone"/>
             </LinearLayout>
-
-
-        </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="76dp"
-                android:gravity="center_vertical" android:background="@drawable/gs_sky_shade" android:paddingBottom="12dp">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:drawableStart="@drawable/gs_mark" android:drawablePadding="10dp" android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"  android:text="@string/passport_title" android:letterSpacing="0.04"
-                android:textSize="12sp" android:textStyle="bold" android:textColor="@color/gs_white"/>
-                <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnEditProfile"
-                style="@style/Widget.GreenSteps.OutlinedButton"
-                android:layout_width="wrap_content"  android:layout_marginEnd="8dp"  android:paddingHorizontal="12dp"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/ui_btn_edit_profile"
-                android:textColor="@color/gs_white"
-                android:visibility="gone"
-                app:strokeColor="@color/gs_white" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:layout_marginBottom="5dp" android:gravity="center_vertical">
+                <ImageView android:id="@+id/profileAvatar" android:layout_width="52dp" android:layout_height="52dp"
+                    android:background="@drawable/bg_circle_mint" android:contentDescription="@string/ui_anh_dai_dien_description"
+                    android:padding="12dp" android:src="@drawable/ic_nav_profile"/>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:orientation="vertical" android:layout_marginStart="12dp">
+                    <TextView android:id="@+id/tvProfileName" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:ellipsize="end" android:maxLines="2" android:text="@string/ui_tv_profile_name"
+                        android:textColor="@color/gs_text_primary" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="20sp"/>
+                    <TextView android:id="@+id/tvProfileEmail" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1"
+                        android:textColor="@color/gs_text_secondary" android:textSize="12sp"/>
+                </LinearLayout>
             </LinearLayout>
-        </FrameLayout>
-        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/gs_paper" android:clipToOutline="true" android:layout_marginTop="8dp">
-        <LinearLayout android:id="@+id/passport" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:background="@drawable/gs_contours"  android:padding="16dp"  android:visibility="gone">
-            <TextView android:id="@+id/passportCount" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textSize="17sp" android:textStyle="bold" android:textColor="#FFDC73"/>
-            <HorizontalScrollView android:id="@+id/stampScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
-                <LinearLayout android:orientation="horizontal" android:id="@+id/stamps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="10dp"/>
-            </HorizontalScrollView>
+            <LinearLayout android:id="@+id/passport" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:visibility="gone" android:minHeight="48dp"
+                android:paddingTop="9dp" android:layout_marginTop="7dp">
+                <View android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/gs_passport_perforation" android:layerType="software"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+                    android:layout_marginTop="7dp" android:minHeight="48dp">
+                    <ImageView android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/gs_passport_seal"
+                        android:padding="7dp" android:src="@drawable/gs_passport_stamp_icon" android:contentDescription="@null"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:orientation="vertical" android:layout_marginStart="12dp">
+                        <TextView android:id="@+id/passportCount" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textSize="14sp" android:fontFamily="@font/be_vietnam_pro_medium" android:textColor="@color/gs_text_primary"/>
+                        <TextView android:id="@+id/passportHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:textSize="12sp" android:textColor="@color/gs_text_secondary"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right"
+                        android:contentDescription="@null" android:importantForAccessibility="no"/>
+                </LinearLayout>
+                <HorizontalScrollView android:id="@+id/stampScroll" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:scrollbars="none" android:clipToPadding="false">
+                    <LinearLayout android:orientation="horizontal" android:id="@+id/stamps" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:paddingTop="10dp"/>
+                </HorizontalScrollView>
+            </LinearLayout>
         </LinearLayout>
-        </FrameLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/loginNow" style="@style/Widget.GreenSteps.PrimaryButton"
+        <LinearLayout android:id="@+id/profileActionsPanel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:clipChildren="false" android:clipToPadding="false">
+        <com.greensteps.mobile.ui.CinematicButton android:id="@+id/loginNow" style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/login_now" android:visibility="gone"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTravelPreferences"
-            style="@style/Widget.GreenSteps.OutlinedButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="Sở thích du lịch" />
+            android:layout_marginTop="4dp" android:gravity="start|center_vertical" android:paddingHorizontal="10dp" android:text="Sở thích du lịch" android:textSize="13sp" android:textColor="@color/gs_primary" app:icon="@drawable/ic_chevron_right" app:iconGravity="end" app:iconSize="16dp" app:iconTint="@color/gs_primary" />
         <!-- Highlighted My Bookings & E-Ticket Card (2-tap access) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/rowMyBookings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             app:cardBackgroundColor="@color/gs_bg_primary"
-            app:cardCornerRadius="@dimen/gs_radius_container"
-            app:cardElevation="1dp"
+            app:cardCornerRadius="9dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/gs_border_hairline"
-            app:strokeWidth="1dp">
+            app:strokeWidth="0dp">
 
-            <LinearLayout
+            <LinearLayout android:id="@+id/profileBookingPaper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -120,7 +97,7 @@
                 <ImageView
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="@drawable/bg_circle_mint"
+                    android:background="@drawable/gs_profile_icon"
                     android:contentDescription="@string/ui_chuyen_di_description"
                     android:padding="9dp"
                     android:src="@drawable/ic_nav_bookings" />
@@ -135,7 +112,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/ui_chuyen_di_cua_toi"
+                        android:text="@string/first_trip_orders"
                         android:textColor="@color/gs_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -161,33 +138,33 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal"
-            android:weightSum="3">
+            android:id="@+id/profileQuickPaper" android:weightSum="3" android:background="@drawable/gs_quiet_control">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/rowWallet"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="2dp"
                 android:layout_weight="1"
-                app:cardBackgroundColor="@color/gs_bg_primary"
-                app:cardCornerRadius="@dimen/gs_radius_container"
-                app:cardElevation="1dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="9dp"
+                app:cardElevation="0dp"
                 app:strokeColor="@color/gs_border_hairline"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="8dp">
 
                     <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@string/ui_vi_description"
                         android:padding="8dp"
                         android:src="@drawable/ic_wallet" />
@@ -196,13 +173,13 @@
                         android:id="@+id/tvWalletBalance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:text="@string/ui_tv_wallet_balance"
                         android:textColor="@color/gs_primary"
                         android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="@font/be_vietnam_pro_medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -220,23 +197,23 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="3dp"
                 android:layout_weight="1"
-                app:cardBackgroundColor="@color/gs_bg_primary"
-                app:cardCornerRadius="@dimen/gs_radius_container"
-                app:cardElevation="1dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="9dp"
+                app:cardElevation="0dp"
                 app:strokeColor="@color/gs_border_hairline"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="8dp">
 
                     <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@string/ui_yeu_thich_description"
                         android:padding="8dp"
                         android:src="@drawable/ic_favorite_filled" />
@@ -244,11 +221,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="5dp"
                         android:text="@string/ui_chip_saved_posts"
                         android:textColor="@color/gs_text_primary"
                         android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="@font/be_vietnam_pro_medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -264,25 +241,25 @@
                 android:id="@+id/rowVouchers"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="2dp"
                 android:layout_weight="1"
-                app:cardBackgroundColor="@color/gs_bg_primary"
-                app:cardCornerRadius="@dimen/gs_radius_container"
-                app:cardElevation="1dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="9dp"
+                app:cardElevation="0dp"
                 app:strokeColor="@color/gs_border_hairline"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="8dp">
 
                     <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@string/ui_voucher_description"
                         android:padding="8dp"
                         android:src="@drawable/ic_gift" />
@@ -290,11 +267,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="5dp"
                         android:text="@string/ui_chip_promo"
                         android:textColor="@color/gs_text_primary"
                         android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="@font/be_vietnam_pro_medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -311,19 +288,35 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             app:cardBackgroundColor="@color/gs_bg_primary"
-            app:cardCornerRadius="@dimen/gs_radius_container"
-            app:cardElevation="1dp"
+            app:cardCornerRadius="9dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/gs_border_hairline"
-            app:strokeWidth="1dp">
+            app:strokeWidth="0dp">
 
-            <LinearLayout
+            <LinearLayout android:id="@+id/profileMenuPaper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <LinearLayout
+                <com.greensteps.mobile.ui.CinematicActionLayout android:id="@+id/rowTrips"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                    android:gravity="center_vertical" android:paddingHorizontal="14dp" android:background="?attr/selectableItemBackground"
+                    android:focusable="true" android:clickable="true">
+                    <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/gs_profile_icon"
+                        android:padding="7dp" android:src="@drawable/ic_schedule_location" app:tint="@color/gs_primary" android:contentDescription="@null"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="12dp" android:orientation="vertical" android:paddingVertical="8dp">
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chuyến đi của tôi"
+                            android:textColor="@color/gs_text_primary" android:textSize="15sp" android:textStyle="bold"/>
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:text="Lịch trình · Đơn đặt chỗ · Ngoại tuyến" android:textColor="@color/gs_text_muted" android:textSize="12sp"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="@null"/>
+                </com.greensteps.mobile.ui.CinematicActionLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/gs_border_hairline"/>
+                <com.greensteps.mobile.ui.CinematicActionLayout
                     android:id="@+id/rowLookup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="56dp"
@@ -335,7 +328,7 @@
                     <ImageView
                         android:layout_width="34dp"
                         android:layout_height="34dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@null"
                         android:padding="7dp"
                         android:src="@android:drawable/ic_menu_search" app:tint="@color/gs_primary" />
@@ -354,14 +347,14 @@
                         android:layout_height="20dp"
                         android:contentDescription="@string/ui_mo_description"
                         android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
+                </com.greensteps.mobile.ui.CinematicActionLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="@color/gs_border_hairline" />
 
-                <LinearLayout
+                <com.greensteps.mobile.ui.CinematicActionLayout
                     android:id="@+id/rowSecurity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="56dp"
@@ -373,7 +366,7 @@
                     <ImageView
                         android:layout_width="34dp"
                         android:layout_height="34dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@string/ui_bao_mat_description"
                         android:padding="7dp"
                         android:src="@drawable/ic_security" />
@@ -392,14 +385,14 @@
                         android:layout_height="20dp"
                         android:contentDescription="@string/ui_mo_description"
                         android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
+                </com.greensteps.mobile.ui.CinematicActionLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="@color/gs_border_hairline" />
 
-                <LinearLayout
+                <com.greensteps.mobile.ui.CinematicActionLayout
                     android:id="@+id/rowHelpCenter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="56dp"
@@ -411,7 +404,7 @@
                     <ImageView
                         android:layout_width="34dp"
                         android:layout_height="34dp"
-                        android:background="@drawable/bg_circle_mint"
+                        android:background="@drawable/gs_profile_icon"
                         android:contentDescription="@string/ui_ho_tro_description"
                         android:padding="7dp"
                         android:src="@drawable/ic_help" />
@@ -430,7 +423,7 @@
                         android:layout_height="20dp"
                         android:contentDescription="@string/ui_mo_description"
                         android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
+                </com.greensteps.mobile.ui.CinematicActionLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -446,11 +439,26 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/appearanceLabel" android:textSize="14sp" android:textColor="@color/gs_primary" android:text="@string/ui_appearance_label" />
         </LinearLayout>
 
+        <LinearLayout android:id="@+id/landscapeChoice" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:paddingHorizontal="16dp"
+            android:minHeight="54dp" android:background="@drawable/gs_paper" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/gs_text_primary" android:text="Ch&#x1EE7; &#x111;&#x1EC1;" />
+            <TextView android:id="@+id/landscapeLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/gs_primary" android:text="R&#x1EEB;ng" />
+            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_marginStart="8dp" android:contentDescription="@null" android:src="@drawable/ic_chevron_right" />
+        </LinearLayout>
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/ambientSwitch"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp"
             android:paddingHorizontal="14dp" android:layout_marginTop="8dp" android:background="@drawable/gs_paper"
             android:textColor="@color/gs_text_primary" android:textSize="14sp" android:text="Chuyển động nền"/>
-        <LinearLayout android:id="@+id/guestIdeas" android:visibility="gone" android:layout_width="match_parent"
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/balancedEffectsSwitch"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp"
+            android:paddingHorizontal="14dp" android:layout_marginTop="8dp" android:background="@drawable/gs_paper"
+            android:textColor="@color/gs_text_primary" android:textSize="14sp"
+            android:text="C&#x00E2;n b&#x1EB1;ng hi&#x1EC7;u &#x1EE9;ng"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp" android:paddingTop="3dp" android:paddingBottom="4dp"
+            android:textColor="@color/gs_text_secondary" android:textSize="12sp"
+            android:text="Gi&#x1EA3;m t&#x1EA7;n su&#x1EA5;t v&#x1EBD;, gi&#x1EEF; nguy&#x00EA;n h&#x00EC;nh &#x1EA3;nh v&#x00E0; hi&#x1EC7;u &#x1EE9;ng."/>        <LinearLayout android:id="@+id/guestIdeas" android:visibility="gone" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="22dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Gợi ý cuối tuần"
                 android:textSize="20sp" android:textStyle="bold" android:textColor="@color/gs_text_primary"/>
@@ -483,15 +491,23 @@
             <com.greensteps.mobile.ui.RevealList android:id="@+id/recentGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false"/>
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
+        <com.greensteps.mobile.ui.CinematicButton
             android:id="@+id/btnResumePending"
             style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             android:text="@string/ui_btn_resume_pending"
             android:visibility="gone" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnProviderWorkspace"
+            style="@style/Widget.GreenSteps.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Không gian đối tác"
+            android:visibility="gone"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAuthOrLogout"
             style="@style/Widget.GreenSteps.OutlinedButton"
@@ -500,5 +516,6 @@
             android:layout_marginTop="12dp"
             android:text="@string/ui_btn_auth_or_logout" />
 
+    </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -191,6 +191,10 @@ final class AssistantCards {
         root.removeAllViews();
         root.setVisibility(View.GONE);
         if (answer == null) return;
+        if ("lookup_booking".equals(answer.action)||"resend_ticket".equals(answer.action)) {
+            action("Tra c\u1ee9u \u0111\u01a1n \u0111\u1eb7t ch\u1ed7 an to\u00e0n",()->host.startActivity(new Intent(host,BookingLookupActivity.class)));
+            return;
+        }
         if (draft != null && save != null && !draft.includedIn(answer.itinerary)) {
             if (draft.stop != null) append(label("Điểm bạn chọn  ·  " + draft.stop,true));
             if (draft.days <= 14) {

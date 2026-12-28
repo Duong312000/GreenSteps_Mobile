@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvCouponTitle" android:textSize="14sp" android:textColor="@color/gs_text_primary" android:textStyle="bold" android:minLines="2" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/tvCouponDesc" android:textSize="12sp" android:textColor="@color/gs_text_secondary" android:layout_marginVertical="8dp" android:minLines="2" />
-        <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnCouponClaim"
+        <com.greensteps.mobile.ui.CinematicButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btnCouponClaim"
             style="@style/Widget.GreenSteps.PrimaryButton" android:textSize="13sp" android:paddingHorizontal="6dp" android:text="@string/ui_btn_coupon_claim"/>
     </LinearLayout>
 </LinearLayout>

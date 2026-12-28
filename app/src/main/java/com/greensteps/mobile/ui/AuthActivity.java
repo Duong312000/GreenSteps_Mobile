@@ -31,8 +31,20 @@ public class AuthActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAuthBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        com.bumptech.glide.Glide.with(this).load(com.greensteps.mobile.R.drawable.gs_danang)
-                .centerCrop().into(binding.authCover);
+        EnvironmentTheme current=EnvironmentVisuals.last(this);
+        binding.authCover.showTheme(current);
+        binding.btnAuthSubmit.setBackgroundTintList(android.content.res.ColorStateList.valueOf(EnvironmentVisuals.profile(current).accent()));
+        new androidx.core.view.WindowInsetsControllerCompat(getWindow(),binding.getRoot())
+                .setAppearanceLightStatusBars(false);
+        new androidx.core.view.WindowInsetsControllerCompat(getWindow(),binding.getRoot())
+                .setAppearanceLightNavigationBars(false);
+        binding.authAura.play();
+        if (Motion.ambientAllowed(binding.getRoot())) {
+            binding.authBrand.setAlpha(.30f);
+            binding.authBrand.setTranslationY(20f * getResources().getDisplayMetrics().density);
+            binding.authBrand.animate().alpha(1f).translationY(0).setDuration(780)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        }
         com.greensteps.mobile.util.InsetsHelper.applyTopAndBottomInsets(binding.getRoot());
 
         sessionManager = new SessionManager(this);
@@ -56,6 +68,17 @@ public class AuthActivity extends AppCompatActivity {
         binding.tvResendOtp.setOnClickListener(v -> resendOtp());
 
         binding.btnAuthSubmit.setOnClickListener(v -> handleSubmit());
+        View.OnFocusChangeListener focus = (v,hasFocus) -> {
+            boolean typing=binding.etIdentifier.hasFocus() || binding.etPassword.hasFocus()
+                    || binding.etFullname.hasFocus() || binding.etOtp.hasFocus();
+            binding.authCover.setActive(!typing);
+        };
+        binding.etIdentifier.setOnFocusChangeListener(focus);
+        binding.etPassword.setOnFocusChangeListener(focus);
+        binding.etFullname.setOnFocusChangeListener(focus);
+        binding.etOtp.setOnFocusChangeListener(focus);
+        binding.getRoot().setFocusableInTouchMode(true);
+        binding.getRoot().requestFocus();
     }
 
     private void resendOtp() {
@@ -211,6 +234,16 @@ public class AuthActivity extends AppCompatActivity {
         String name = res.user != null && res.user.fullname != null ? res.user.fullname : "Khách hàng";
         String email = res.user != null && res.user.email != null ? res.user.email : "";
         sessionManager.saveSession(res.token, uid, name, email);
+        sessionManager.setRole(res.user==null?null:res.user.role);
+        if("provider".equals(sessionManager.getRole())){
+            Intent partner=new Intent(this,ProviderDashboardActivity.class);
+            partner.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(partner);
+            setResult(RESULT_CANCELED);
+            finish();
+            return;
+        }
+
         setResult(RESULT_OK);
         if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class));
         if (getIntent().getBooleanExtra("lookupAfterLogin", false)) startActivity(new Intent(this, BookingLookupActivity.class));

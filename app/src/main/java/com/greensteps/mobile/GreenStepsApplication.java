@@ -8,7 +8,12 @@ public class GreenStepsApplication extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        if(BuildConfig.LOCAL_DIAGNOSTICS)com.greensteps.mobile.util.LocalDiagnostics.install(this);
         AppCompatDelegate.setDefaultNightMode(themeMode());
+        registerActivityLifecycleCallbacks(new com.greensteps.mobile.ui.CinematicEffects());
+        registerActivityLifecycleCallbacks(new com.greensteps.mobile.ui.EnvironmentStyler());
+        // Re-arm device reminders after app restart without blocking the first frame.
+        new Thread(() -> com.greensteps.mobile.util.TripReminders.restore(this),"gs-reminder-restore").start();
     }
 
     public int themeMode() {

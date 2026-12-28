@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/homeWorldRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#10251D">
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
     android:id="@+id/swipeRefresh"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gs_bg_canvas">
+    android:background="@android:color/transparent">
 
     <androidx.core.widget.NestedScrollView android:id="@+id/homeScroll"
         android:layout_width="match_parent"
@@ -15,10 +18,15 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/gs_bg_canvas"
+            android:background="@android:color/transparent"
             android:orientation="vertical"
             android:paddingBottom="28dp">
-            <FrameLayout android:layout_width="match_parent" android:layout_height="284dp" android:background="#0C4136">
+<com.greensteps.mobile.ui.BannerBlendLayout android:id="@+id/lobbySection" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="true" android:background="@android:color/transparent">
+<com.greensteps.mobile.ui.CinematicSurface android:id="@+id/lobbyBackdrop"
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/gs_lobby_scrim" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <FrameLayout android:layout_width="match_parent" android:layout_height="418dp" android:background="@android:color/transparent">
                 <androidx.viewpager2.widget.ViewPager2 android:id="@+id/heroPhoto" android:layout_width="match_parent" android:layout_height="match_parent"/>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="74dp"
                     android:paddingHorizontal="18dp" android:paddingBottom="16dp" android:gravity="center_vertical" android:background="@drawable/gs_sky_shade">
@@ -28,19 +36,19 @@
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/gs_wordmark"
                             android:textStyle="bold" android:textColor="#FFFFFF" android:textSize="18sp" android:includeFontPadding="false"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/gs_travel"
-                            android:letterSpacing="0.18" android:textColor="#D9F99D" android:textStyle="bold" android:textSize="10sp"/>
+                            android:letterSpacing="0.18" android:textColor="#E8D6AB" android:textStyle="bold" android:textSize="10sp"/>
                     </LinearLayout>
                     <TextView android:id="@+id/heroCaption" android:gravity="center" android:minHeight="48dp" android:drawablePadding="8dp" android:background="@drawable/gs_glass" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12"/>
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_gravity="bottom" android:background="@drawable/gs_cover_fade" android:paddingHorizontal="20dp"
-                    android:gravity="center_vertical" android:paddingTop="54dp" android:paddingBottom="58dp">
+                    android:layout_gravity="bottom" android:background="@drawable/gs_banner_title_scrim" android:paddingHorizontal="20dp"
+                    android:gravity="center_vertical" android:paddingTop="66dp" android:paddingBottom="58dp">
                     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
                         <TextView android:id="@+id/heroSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:textSize="12sp" android:textColor="#FFDF82" android:textStyle="bold" android:letterSpacing="0.09"/>
+                            android:textSize="12sp" android:textColor="#EAD4A1" android:textStyle="bold" android:letterSpacing="0.09"/>
                         <TextView android:id="@+id/heroTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                            app:fontFamily="serif" android:fontFamily="serif" android:textStyle="bold|italic" android:includeFontPadding="true" android:paddingEnd="6dp"
+                            app:fontFamily="serif" android:fontFamily="serif" android:textStyle="normal" android:includeFontPadding="true" android:paddingEnd="6dp"
                             android:textSize="54sp" android:textColor="#FFFFFF" android:maxLines="1" app:autoSizeTextType="uniform" app:autoSizeMinTextSize="24sp" app:autoSizeMaxTextSize="54sp" app:autoSizeStepGranularity="1sp"/>
                     </LinearLayout>
                     <ImageButton android:id="@+id/exploreCover" android:layout_width="54dp" android:layout_height="54dp"
@@ -58,7 +66,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp"
-                android:layout_marginTop="-26dp"
+                android:layout_marginTop="-20dp"
                 android:paddingBottom="6dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -66,10 +74,9 @@
                     android:layout_height="54dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="@color/gs_bg_primary"
-                    app:cardCornerRadius="27dp"
-                    app:cardElevation="1dp"
-                    app:strokeColor="@color/gs_border_hairline"
-                    app:strokeWidth="1dp">
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -112,12 +119,56 @@
             </LinearLayout>
 
             
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="12dp" android:layout_marginVertical="1dp" android:gravity="center_vertical">
-                <TextView android:id="@+id/chipTransport" style="@style/TravelShortcut" android:drawableTop="@drawable/shortcut_bus" android:text="@string/ui_chip_transport"/>
-                <TextView android:id="@+id/chipFood" style="@style/TravelShortcut" android:drawableTop="@drawable/shortcut_food" android:text="@string/ui_chip_food"/>
-                <TextView android:id="@+id/chipPromo" style="@style/TravelShortcut" android:drawableTop="@drawable/shortcut_gift" android:text="@string/ui_chip_promo"/>
-                <TextView android:id="@+id/chipMap" style="@style/TravelShortcut" android:drawableTop="@drawable/shortcut_map" android:text="@string/ui_chip_map"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="12dp" android:layout_marginVertical="8dp" android:gravity="center_vertical">
+                <TextView android:id="@+id/chipTransport" style="@style/TravelShortcut" android:textColor="#FFFCF5" android:textStyle="bold" android:drawableTop="@drawable/shortcut_bus" android:text="@string/ui_chip_transport"/>
+                <TextView android:id="@+id/chipFood" style="@style/TravelShortcut" android:textColor="#FFFCF5" android:textStyle="bold" android:drawableTop="@drawable/shortcut_food" android:text="@string/ui_chip_food"/>
+                <TextView android:id="@+id/chipPromo" style="@style/TravelShortcut" android:textColor="#FFFCF5" android:textStyle="bold" android:drawableTop="@drawable/shortcut_gift" android:text="@string/ui_chip_promo"/>
+                <TextView android:id="@+id/chipMap" style="@style/TravelShortcut" android:textColor="#FFFCF5" android:textStyle="bold" android:drawableTop="@drawable/shortcut_map" android:text="@string/ui_chip_map"/>
             </LinearLayout>
+    <Space android:layout_width="match_parent" android:layout_height="@dimen/gs_banner_blend_tail" android:importantForAccessibility="no" />
+</LinearLayout></com.greensteps.mobile.ui.BannerBlendLayout>
+            <LinearLayout android:id="@+id/editorialFeed" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingTop="15dp" android:paddingBottom="24dp"
+                android:background="@android:color/transparent">
+            <FrameLayout android:id="@+id/environmentHeaderFrame" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:clipChildren="true">
+                <com.greensteps.mobile.ui.ForestFoliageView android:id="@+id/forestFoliage" android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:visibility="gone" android:importantForAccessibility="no"/>
+            <LinearLayout android:id="@+id/environmentHeader" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/environmentHeading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="18dp" android:text="Khám phá theo cách của bạn"
+                android:fontFamily="serif" android:textSize="22sp" android:textColor="@color/gs_text_primary"
+                android:layout_marginBottom="3dp"/>
+            <TextView android:id="@+id/environmentIndicator" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginHorizontal="18dp"
+                android:layout_marginBottom="6dp" android:text="Không gian · Rừng"
+                android:textColor="@color/gs_primary" android:textSize="11sp" android:letterSpacing=".07"/>
+            </LinearLayout>
+            </FrameLayout>
+            <com.greensteps.mobile.ui.EnvironmentSeamView android:id="@+id/oceanWave" android:layout_width="match_parent" android:layout_height="40dp"
+                android:visibility="gone" android:importantForAccessibility="no"/>
+            <LinearLayout android:id="@+id/catalogContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:clipChildren="false" android:clipToPadding="false">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNewTripExplore"
+                    style="@style/Widget.GreenSteps.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:layout_gravity="start"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/first_trip_create"
+                    android:textColor="@color/gs_primary"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/gs_bg_primary"
+                    app:strokeColor="@color/gs_border_hairline"
+                    app:strokeWidth="1dp"
+                    app:icon="@drawable/ic_add"
+                    app:iconTint="@color/gs_primary"
+                    app:iconGravity="textStart" />
             <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chipGroupFilter"
                     android:layout_width="match_parent" android:layout_marginHorizontal="16dp" app:chipSpacingHorizontal="8dp"
@@ -130,7 +181,7 @@
                         android:id="@+id/chipTours"
                         style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
-                        app:chipCornerRadius="16dp"
+                        app:chipCornerRadius="7dp"
                         app:chipStrokeWidth="0dp"
                         android:textColor="@color/gs_primary_dark"
                         android:layout_width="wrap_content"
@@ -143,7 +194,7 @@
                         android:id="@+id/chipStay"
                         style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
-                        app:chipCornerRadius="16dp"
+                        app:chipCornerRadius="7dp"
                         app:chipStrokeWidth="0dp"
                         android:textColor="@color/gs_primary_dark"
                         android:layout_width="wrap_content"
@@ -155,7 +206,7 @@
                         android:id="@+id/chipServices"
                         style="@style/Widget.Material3.Chip.Filter"
                         app:chipBackgroundColor="@color/gs_filter"
-                        app:chipCornerRadius="16dp"
+                        app:chipCornerRadius="7dp"
                         app:chipStrokeWidth="0dp"
                         android:textColor="@color/gs_primary_dark"
                         android:layout_width="wrap_content"
@@ -163,8 +214,12 @@
                         android:text="@string/services_tab" />
                 </com.google.android.material.chip.ChipGroup>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="16dp">
-                <TextView android:id="@+id/resultTitle" android:maxLines="2" android:ellipsize="end" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textStyle="bold" android:textSize="21sp" android:textColor="@color/gs_text_primary" android:text="@string/ui_trai_nghiem"/>
+                <TextView android:id="@+id/resultTitle" android:maxLines="2" android:ellipsize="end" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:fontFamily="@font/be_vietnam_pro_medium" android:textSize="19sp" android:textColor="@color/gs_text_primary" android:text="@string/ui_trai_nghiem"/>
                 <TextView android:id="@+id/resetFilters" style="@style/ExploreFilter" android:text="@string/clear_filters" android:visibility="gone"/>
+                <TextView android:id="@+id/browseCatalog" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:gravity="center" android:paddingHorizontal="8dp"
+                    android:textColor="@color/gs_primary" android:textStyle="bold" android:textSize="13sp"
+                    android:background="?attr/selectableItemBackground" android:focusable="true" android:visibility="gone"/>
                 <TextView android:id="@+id/refine" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:minHeight="48dp" android:gravity="center" android:drawableStart="@drawable/ic_refine"
                     android:drawablePadding="6dp" android:paddingHorizontal="6dp" android:text="Bộ lọc" android:textColor="@color/gs_primary"
@@ -197,6 +252,10 @@
                 android:layout_marginHorizontal="16dp" android:gravity="center_vertical" android:minHeight="48dp" android:visibility="gone"
                 android:text="@string/expand_search" android:drawableEnd="@drawable/ic_chevron_right" android:textColor="@color/gs_primary"
                 android:background="?attr/selectableItemBackground"/>
+            <TextView android:id="@+id/catalogNotice" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp" android:paddingVertical="8dp" android:gravity="center_vertical"
+                android:textSize="12sp" android:textColor="@color/gs_text_secondary" android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -219,6 +278,10 @@
                         <include layout="@layout/view_catalog_placeholder"/>
                         <include layout="@layout/view_catalog_placeholder"/>
                     </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="10dp">
+                        <include layout="@layout/view_catalog_placeholder"/>
+                        <include layout="@layout/view_catalog_placeholder"/>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
@@ -230,8 +293,10 @@
                     android:padding="24dp"
                     android:visibility="gone">
 
-                    <TextView android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
-                        android:id="@+id/tvEmptyMsg"
+                    <TextView android:id="@+id/emptyTitle" android:drawableTop="@drawable/gs_trail" android:drawablePadding="14dp"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center"
+                        android:textStyle="bold" android:textSize="19sp" android:textColor="@color/gs_text_primary" android:text="@string/catalog_no_matches" />
+                    <TextView android:layout_marginTop="8dp" android:id="@+id/tvEmptyMsg"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
@@ -291,8 +356,8 @@
                         android:layout_marginTop="12dp"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnHomeOpenAi" app:backgroundTint="#DAF5B8" android:textColor="#103E30"
+                        <com.greensteps.mobile.ui.CinematicButton
+                            android:id="@+id/btnHomeOpenAi" app:backgroundTint="#E7D9AB" android:textColor="#163C2B"
                             style="@style/Widget.GreenSteps.PrimaryButton"
                             android:layout_width="wrap_content" android:paddingHorizontal="12dp"
                             android:layout_height="wrap_content"
@@ -306,8 +371,24 @@
                         </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
-
+        </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    <!-- Compact fixed search appears only when the original banner search leaves the viewport. -->
+    <LinearLayout android:id="@+id/stickySearchBar" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="top" android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:background="@color/gs_bg_primary"
+        android:elevation="5dp" android:clickable="true" android:visibility="gone">
+        <EditText android:id="@+id/etStickySearch" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:background="@drawable/gs_field" android:drawableStart="@drawable/ic_search" android:drawablePadding="8dp"
+            android:paddingHorizontal="12dp" android:hint="@string/home_find" android:imeOptions="actionSearch" android:inputType="text"
+            android:singleLine="true" android:textSize="14sp" android:textColor="@color/gs_text_primary" android:textColorHint="@color/gs_text_secondary" android:importantForAutofill="no"/>
+        <ImageButton android:id="@+id/stickyClear" android:layout_width="40dp" android:layout_height="48dp" android:padding="10dp"
+            android:src="@drawable/gs_clear" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/clear_query" android:visibility="gone" />
+        <ImageButton android:id="@+id/stickyFilter" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="6dp" android:padding="12dp"
+            android:background="@drawable/bg_pill_search" android:src="@drawable/ic_refine" app:tint="@color/gs_primary" android:contentDescription="B&#x1ED9; l&#x1ECD;c"/>
+    </LinearLayout>
+</FrameLayout>

@@ -168,7 +168,7 @@
             android:textColor="@color/gs_text_primary"
             android:textSize="14sp"  android:importantForAutofill="no"/>
 
-        <com.google.android.material.button.MaterialButton
+        <com.greensteps.mobile.ui.CinematicButton
             android:id="@+id/btnSendComment"
             style="@style/Widget.GreenSteps.PrimaryButton"
             android:layout_width="wrap_content" android:paddingHorizontal="12dp"

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compass_title">La bàn</string>
+    <string name="compass_back">Quay lại bản đồ</string>
+    <string name="compass_magnetic">Hướng Bắc từ · Không phải Bắc địa lý</string>
+    <string name="compass_no_reading">Chưa có số đo</string>
+    <string name="compass_waiting">Đang chờ tín hiệu cảm biến…</string>
+    <string name="compass_no_signal">Chưa nhận được hướng hợp lệ từ cảm biến.</string>
+    <string name="compass_unavailable">Thiết bị không có cảm biến la bàn phù hợp hoặc không thể dùng cảm biến.</string>
+    <string name="compass_hold_flat">Giữ điện thoại gần nằm ngang để đo hướng.</string>
+    <string name="compass_active">Hướng đo từ cảm biến thiết bị</string>
+    <string name="compass_low_confidence">Số đo có thể chưa ổn định. Hãy hiệu chỉnh cảm biến.</string>
+    <string name="compass_heading_format">%1$d° · %2$s</string>
+    <string name="compass_accuracy_high">Độ tin cậy cảm biến: cao</string>
+    <string name="compass_accuracy_medium">Độ tin cậy cảm biến: trung bình</string>
+    <string name="compass_accuracy_low">Độ tin cậy cảm biến: thấp</string>
+    <string name="compass_accuracy_unreliable">Độ tin cậy cảm biến: chưa ổn định</string>
+    <string name="compass_accuracy_unknown">Độ tin cậy cảm biến: chưa xác định</string>
+    <string name="compass_source_rotation">Nguồn: cảm biến vectơ xoay</string>
+    <string name="compass_source_fallback">Nguồn: gia tốc kế và cảm biến từ trường</string>
+    <string name="compass_source_none">Nguồn: không có cảm biến khả dụng</string>
+    <string name="compass_calibrate">Khi hướng chưa ổn định, đưa điện thoại ra xa kim loại, xoay nhẹ theo hình số 8 rồi giữ gần nằm ngang. Không dùng la bàn này thay cho thiết bị dẫn đường chuyên dụng.</string>
+    <string name="compass_privacy">Chỉ đọc cảm biến khi màn La bàn đang mở. Không dùng GPS, tài khoản, lưu trữ hay mạng.</string>
+    <string name="compass_north">Bắc</string>
+    <string name="compass_northeast">Đông Bắc</string>
+    <string name="compass_east">Đông</string>
+    <string name="compass_southeast">Đông Nam</string>
+    <string name="compass_south">Nam</string>
+    <string name="compass_southwest">Tây Nam</string>
+    <string name="compass_west">Tây</string>
+    <string name="compass_northwest">Tây Bắc</string>
+    <string name="compass_north_short">B</string>
+    <string name="compass_east_short">Đ</string>
+    <string name="compass_south_short">N</string>
+    <string name="compass_west_short">T</string>
+</resources>

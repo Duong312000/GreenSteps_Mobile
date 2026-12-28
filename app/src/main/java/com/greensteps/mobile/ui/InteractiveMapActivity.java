@@ -45,16 +45,23 @@ public class InteractiveMapActivity extends AppCompatActivity {
     private FullApiModels.MapPlaceItem selectedPlace;
     private FullApiModels.MapPlaceItem originPin;
     private final List<FullApiModels.MapPlaceItem> results = new ArrayList<>();
+    private android.widget.TextView resultsAction,routeExportAction;
+    private com.google.android.material.bottomsheet.BottomSheetDialog resultsSheet;
+    private GeoPoint locatedOrigin;
+    private long locatedAt;
+    private int radiusKm;
+    private MapResultsLogic.Origin radiusOrigin;
+    private final Runnable radiusExpiry=this::expireRadiusFilter;
+    private int resultsGeneration;
 
+    private boolean manualCamera;
     private boolean isOrigin(FullApiModels.MapPlaceItem place) {
-        return originPin != null && place != null && (originPin == place
-                || (originPin.id != null && !originPin.id.isEmpty() && originPin.id.equals(place.id))
-                || (originPin.lat.equals(place.lat) && originPin.lng.equals(place.lng)));
+        return MapPlaceIdentity.same(originPin,place);
     }
 
     private void pinOrigin() {
         if (selectedPlace == null) return;
-        originPin = selectedPlace;
+        resetRadiusFilter();originPin = selectedPlace;
         binding.fromPlace.setText("Từ " + originPin.getDisplayName() + "   ×");
         binding.fromPlace.setContentDescription("Bỏ điểm xuất phát " + originPin.getDisplayName());
         binding.fromPlace.setVisibility(View.VISIBLE);
@@ -77,9 +84,10 @@ public class InteractiveMapActivity extends AppCompatActivity {
         InsetsHelper.applyBottomInset(binding.panelPlacePreview);
 
         InsetsHelper.applyBottomInset(binding.mapCards);
+        installResultsAction();
         binding.startHere.setOnClickListener(v -> pinOrigin());
         binding.fromPlace.setOnClickListener(v -> {
-            originPin = null;
+            resetRadiusFilter();originPin = null;
             binding.fromPlace.setVisibility(View.GONE);
             binding.etMapSearch.setHint("Tìm địa điểm");
             renderMarkers(new ArrayList<>(results));
@@ -106,14 +114,19 @@ public class InteractiveMapActivity extends AppCompatActivity {
         mapView.getController().setCenter(new GeoPoint(11.9404, 108.4583));
         googleMaps = new GoogleMapsRenderer(this, mapView, 106, 108, 150);
         googleMaps.initialCamera(new GeoPoint(11.9404, 108.4583), 15.6f);
-        googleMaps.setCameraIdle(() -> {
-            if (!nativeRoutePlaces.isEmpty()) refreshNativeRoutePins();
-            else refreshPins();
+        googleMaps.setGestureStarted(() -> manualCamera = true);
+        var location = new com.greensteps.mobile.util.MapLocationAction(this, point -> {
+            if(point!=null&&MapResultsLogic.coordinates(point.getLatitude(),point.getLongitude())){if(originPin==null){resetRadiusFilter();dismissResultsSheet();}locatedOrigin=point;locatedAt=android.os.SystemClock.elapsedRealtime();updateResultsAction();}
+            manualCamera = true;
+            googleMaps.showMyLocation();
+            googleMaps.initialCamera(point,15.6f);
         });
-        googleMaps.setActivated(() -> {
-            if (!nativeRoutePlaces.isEmpty()) refreshNativeRoutePins();
-            else refreshPins();
+        binding.btnLocateMe.setOnClickListener(v -> {
+            manualCamera = true;
+            location.locate();
         });
+        googleMaps.setCameraIdle(this::schedulePinRefresh);
+        googleMaps.setActivated(()->{schedulePinRefresh();updateResultsAction();});
         View.OnLayoutChangeListener paddingChanged = (v,l,t,r,b,ol,ot,or,ob) -> updateGoogleMapPadding();
         binding.topFloatingBar.addOnLayoutChangeListener(paddingChanged);
         binding.mapCards.addOnLayoutChangeListener(paddingChanged);
@@ -138,7 +151,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
         binding.searchStatus.setOnClickListener(v -> resetSearch());
         binding.btnDrawRoute.setEnabled(false);
         binding.btnDrawRoute.setOnClickListener(v -> {
-            if (binding.travelModes.isShown()) renderMarkers(new ArrayList<>(results));
+            if (!nativeRoutePlaces.isEmpty() || binding.travelModes.isShown()) renderMarkers(new ArrayList<>(results));
             else drawRouteBetweenPlaces();
         });
         binding.btnMapRouteToHere.setOnClickListener(v -> routeToSelectedPlace());
@@ -182,6 +195,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
     private String catalogAddress;
     private int placesVersion;
     private void loadPopularPlaces() {
+        manualCamera = false;
         int version = ++placesVersion;
         ApiClient.get(this).getPopularPlaces().enqueue(new Callback<>() {
             @Override
@@ -210,6 +224,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
     private void searchPlaces(String q) {
         binding.searchStatus.setOnClickListener(v -> resetSearch());
         if (!q.equals(getIntent().getStringExtra("placeSearch"))) catalogAddress = null;
+        manualCamera = false;
         binding.searchStatus.setText("Đang tìm địa điểm…   ×");
         binding.searchStatus.setVisibility(View.VISIBLE);
         int version = ++placesVersion;
@@ -228,7 +243,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
                     binding.searchStatus.setText(valid.isEmpty() ? "Không có kết quả  ·  Xóa tìm kiếm ×"
                             : valid.size() + " địa điểm  ·  Xóa tìm kiếm ×");
                     renderMarkers(valid);
-                    if (valid.size() == 1) showPlacePreview(valid.get(0));
+                    if (valid.size() == 1 && !manualCamera) showPlacePreview(valid.get(0));
                 } else onFailure(call,new java.io.IOException());
             }
 
@@ -241,9 +256,14 @@ public class InteractiveMapActivity extends AppCompatActivity {
     }
 
     private void renderMarkers(List<FullApiModels.MapPlaceItem> list) {
+        dismissResultsSheet();resultsGeneration++;
         results.clear();
+        lastPinGroups = java.util.Collections.emptyList();
         if (list != null) for (var place : list) {
-            if (place != null && place.lat != null && place.lng != null) results.add(place);
+            if (place != null && place.lat != null && place.lng != null
+                    && Double.isFinite(place.lat) && Double.isFinite(place.lng)
+                    && Math.abs(place.lat)<=90 && Math.abs(place.lng)<=180
+                    && results.stream().noneMatch(existing->MapPlaceIdentity.same(existing,place))) results.add(place);
         }
         list = new ArrayList<>(results);
         if (originPin != null && list.stream().noneMatch(this::isOrigin)) list.add(originPin);
@@ -260,6 +280,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
             binding.btnDrawRoute.setText("Cần 2 điểm");
             binding.travelModes.setVisibility(View.GONE);
             binding.tvRouteSummary.setVisibility(View.GONE);
+            updateResultsAction();
             binding.panelPlacePreview.setVisibility(View.GONE);
             selectedPlace = null;
             Toast.makeText(this,"Không tìm thấy địa điểm phù hợp.", Toast.LENGTH_SHORT).show();
@@ -280,6 +301,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
         binding.travelModes.setVisibility(View.GONE);
         binding.tvRouteSummary.setVisibility(View.GONE);
 
+        updateResultsAction();
         for (int i = 0; i < list.size(); i++) addPlaceCard(list.get(i), i + 1);
         refreshPins();
         GeoPoint firstPoint = new GeoPoint(list.get(0).lat, list.get(0).lng);
@@ -287,6 +309,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
             binding.mapCards.setVisibility(View.VISIBLE);
             binding.mapCards.scrollTo(0,0);
             Motion.rise(binding.mapCards);
+            if (manualCamera) { binding.mapInteractive.invalidate(); return; }
             if (results.size() > 1 && binding.searchStatus.isShown()) {
                 List<GeoPoint> pins = new ArrayList<>();
                 for (var place : results) pins.add(new GeoPoint(place.lat, place.lng));
@@ -307,50 +330,63 @@ public class InteractiveMapActivity extends AppCompatActivity {
     }
 
     private final Runnable updatePins = this::refreshPins;
+    private List<List<FullApiModels.MapPlaceItem>> lastPinGroups = java.util.Collections.emptyList();
+
+    private void schedulePinRefresh() {
+        if (!nativeRoutePlaces.isEmpty() || isDestroyed() || isFinishing()) return;
+        mapView.removeCallbacks(updatePins);
+        mapView.postDelayed(updatePins,140);
+    }
 
     private void refreshPins() {
         if (isDestroyed() || isFinishing() || currentPlaces.isEmpty()
-                || binding.travelModes.getVisibility() == View.VISIBLE) return;
-        mapView.getOverlays().removeIf(o -> o instanceof Marker);
-        List<GoogleMapsRenderer.Pin> nativePins = new ArrayList<>();
+                || !nativeRoutePlaces.isEmpty() || binding.travelModes.getVisibility() == View.VISIBLE) return;
+        // Each Maps SDK projection is a native call. Project each place only once per
+        // camera update instead of repeating it for every pair of nearby places.
         int spacing = dp(42);
+        var coords = new java.util.IdentityHashMap<FullApiModels.MapPlaceItem,android.graphics.Point>();
+        var indices = new java.util.IdentityHashMap<FullApiModels.MapPlaceItem,Integer>();
+        for(int i=0;i<currentPlaces.size();i++) {
+            var place=currentPlaces.get(i);
+            if(place.lat==null||place.lng==null) continue;
+            coords.put(place,googleMaps.toPixels(new GeoPoint(place.lat,place.lng)));
+            indices.put(place,i+1);
+        }
         java.util.Set<FullApiModels.MapPlaceItem> grouped = new java.util.HashSet<>();
         var ordered = new ArrayList<>(currentPlaces);
         if (selectedPlace != null && ordered.remove(selectedPlace)) ordered.add(0, selectedPlace);
-        for (FullApiModels.MapPlaceItem p : ordered) {
-            if (p.lat == null || p.lng == null) continue;
-            final int pinIndex = currentPlaces.indexOf(p) + 1;
-            GeoPoint gp = new GeoPoint(p.lat, p.lng);
-
-            if (!grouped.add(p)) continue;
-            var anchor = googleMaps.toPixels(gp);
-            var nearby = new ArrayList<FullApiModels.MapPlaceItem>();
-            nearby.add(p);
-            for (var other : currentPlaces) {
-                if (grouped.contains(other)) continue;
-                var point = googleMaps.toPixels(new GeoPoint(other.lat, other.lng));
-                if (Math.abs((long) point.x - anchor.x) < spacing && Math.abs((long) point.y - anchor.y) < spacing) {
-                    grouped.add(other);
-                    nearby.add(other);
+        List<List<FullApiModels.MapPlaceItem>> groups=new ArrayList<>();
+        for(var place:ordered){
+            if(!coords.containsKey(place)||!grouped.add(place))continue;
+            var anchor=coords.get(place);
+            var nearby=new ArrayList<FullApiModels.MapPlaceItem>();
+            nearby.add(place);
+            if(anchor!=null)for(var other:currentPlaces){
+                if(grouped.contains(other))continue;
+                var point=coords.get(other);if(point==null)continue;
+                if(Math.abs((long)point.x-anchor.x)<spacing&&Math.abs((long)point.y-anchor.y)<spacing){
+                    grouped.add(other);nearby.add(other);
                 }
             }
-            Marker marker = new Marker(binding.mapInteractive);
-            marker.setPosition(gp);
-            marker.setTitle(p.getDisplayName());
-            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-            var icon = p != selectedPlace && nearby.size() > 1 ? MapMarkerHelper.createGroupPin(this, nearby.size())
-                    : MapMarkerHelper.createNumberedPin(this, pinIndex, null);
-            marker.setIcon(icon);
-            Runnable choose = () -> {
-                if (nearby.size() == 1) showPlacePreview(p);
+            groups.add(nearby);
+        }
+        // No marker removal/bitmap generation/SDK redraw when group membership is unchanged.
+        if(groups.equals(lastPinGroups))return;
+        lastPinGroups=groups;
+        List<GoogleMapsRenderer.Pin> nativePins=new ArrayList<>();
+        for(var nearby:groups){
+            var place=nearby.get(0);
+            GeoPoint gp=new GeoPoint(place.lat,place.lng);
+            var icon=nearby.size()>1?MapMarkerHelper.createGroupPin(this,nearby.size())
+                    :MapMarkerHelper.createNumberedPin(this,indices.get(place),null);
+            Runnable choose=()->{
+                if(nearby.size()==1)showPlacePreview(place);
                 else showNearby(nearby);
             };
-            marker.setOnMarkerClickListener((m, mapView) -> { choose.run(); return true; });
-            binding.mapInteractive.getOverlays().add(marker);
-            nativePins.add(new GoogleMapsRenderer.Pin(gp, p.getDisplayName(), icon, choose));
+            nativePins.add(new GoogleMapsRenderer.Pin(gp,place.getDisplayName(),icon,choose));
         }
+        // The invisible fallback map never draws or downloads tiles.
         googleMaps.setPins(nativePins);
-        mapView.invalidate();
     }
 
     private void updateGoogleMapPadding() {
@@ -367,7 +403,8 @@ public class InteractiveMapActivity extends AppCompatActivity {
     }
 
     private void centerOn(GeoPoint point) {
-        mapView.getController().animateTo(point);
+        if (Motion.enabled()) mapView.getController().animateTo(point);
+        else mapView.getController().setCenter(point);
         googleMaps.center(point, Motion.enabled());
     }
 
@@ -385,6 +422,8 @@ public class InteractiveMapActivity extends AppCompatActivity {
     }
 
     private void highlightRoutePin(FullApiModels.MapPlaceItem place) {
+        if(googleMaps!=null) googleMaps.selectMarker(place!=null&&place.lat!=null&&place.lng!=null?new GeoPoint(place.lat,place.lng):null,
+                place==null?null:place.getDisplayName());
         for (var overlay : mapView.getOverlays())
             if (overlay instanceof RoutePins) ((RoutePins)overlay).highlight(place,mapView);
     }
@@ -408,6 +447,191 @@ public class InteractiveMapActivity extends AppCompatActivity {
         card.setOnClickListener(v -> showPlacePreview(place));
     }
 
+    private void installResultsAction(){
+        // Share the existing search-status row; no additional full-width strip over the map.
+        var parent=binding.topFloatingBar;var status=binding.searchStatus;int index=parent.indexOfChild(status);
+        if(index<0)return;
+        parent.removeView(status);var row=new android.widget.LinearLayout(this);row.setOrientation(android.widget.LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.END|android.view.Gravity.CENTER_VERTICAL);
+        var rowParams=new android.widget.LinearLayout.LayoutParams(-1,-2);rowParams.topMargin=dp(6);parent.addView(row,index,rowParams);
+        boolean compact=getResources().getConfiguration().screenWidthDp<360||getResources().getConfiguration().fontScale>=1.3f;
+        if(compact){
+            // Keep the status readable without stealing the action targets' width.
+            var statusParams=new android.widget.LinearLayout.LayoutParams(-1,-2);
+            statusParams.topMargin=dp(6);status.setMaxLines(Integer.MAX_VALUE);parent.addView(status,index,statusParams);
+        }else{
+            var statusParams=new android.widget.LinearLayout.LayoutParams(0,-2,1);statusParams.setMarginEnd(dp(6));status.setMaxLines(2);row.addView(status,statusParams);
+        }
+        resultsAction=new android.widget.TextView(this);resultsAction.setTag("map_results_action");resultsAction.setTextColor(getColor(R.color.gs_primary));resultsAction.setTextSize(13);
+        resultsAction.setTypeface(resultsAction.getTypeface(),android.graphics.Typeface.BOLD);resultsAction.setGravity(android.view.Gravity.CENTER);resultsAction.setMinHeight(dp(48));resultsAction.setMaxWidth(dp(164));resultsAction.setMaxLines(2);resultsAction.setPadding(dp(12),0,dp(12),0);
+        resultsAction.setBackgroundResource(R.drawable.gs_paper);resultsAction.setFocusable(true);resultsAction.setClickable(true);resultsAction.setOnClickListener(v->showResultsSheet());
+        if(compact){resultsAction.setMaxWidth(Integer.MAX_VALUE);resultsAction.setMaxLines(3);}
+        row.addView(resultsAction,new android.widget.LinearLayout.LayoutParams(compact?0:-2,-2,compact?1:0));resultsAction.setVisibility(View.GONE);
+        routeExportAction=resultsText("Mở tuyến trong Google Maps",13,R.color.gs_primary,true);routeExportAction.setTag("map_route_export");routeExportAction.setContentDescription("Mở tuyến đã chọn trong Google Maps");routeExportAction.setGravity(android.view.Gravity.CENTER);routeExportAction.setMinHeight(dp(48));routeExportAction.setMaxWidth(dp(168));routeExportAction.setMaxLines(2);routeExportAction.setPadding(dp(12),0,dp(12),0);routeExportAction.setBackgroundResource(R.drawable.gs_paper);routeExportAction.setFocusable(true);routeExportAction.setOnClickListener(v->chooseRouteExport());if(compact){routeExportAction.setMaxWidth(Integer.MAX_VALUE);routeExportAction.setMaxLines(3);}row.addView(routeExportAction,new android.widget.LinearLayout.LayoutParams(compact?0:-2,-2,compact?1:0));routeExportAction.setVisibility(View.GONE);
+        var compass=resultsText(getString(R.string.compass_title),13,R.color.gs_primary,true);compass.setTag("map_compass_action");compass.setContentDescription(getString(R.string.compass_title));compass.setGravity(android.view.Gravity.CENTER);compass.setMinHeight(dp(48));compass.setMinWidth(dp(56));compass.setPadding(dp(8),0,dp(8),0);compass.setBackgroundResource(R.drawable.gs_paper);compass.setFocusable(true);compass.setOnClickListener(v->startActivity(new Intent(this,CompassActivity.class)));
+        var compassParams=new android.widget.LinearLayout.LayoutParams(-2,-2);compassParams.setMarginStart(dp(6));row.addView(compass,compassParams);
+    }
+    private boolean routeOverlayActive(){return !nativeRoutePlaces.isEmpty()||binding.travelModes.getVisibility()==View.VISIBLE;}
+    private void updateResultsAction(){
+        if(resultsAction==null)return;
+        syncRadiusOverlay();
+        boolean available=!results.isEmpty()&&!routeOverlayActive();resultsAction.setVisibility(available?View.VISIBLE:View.GONE);
+        if(routeExportAction!=null)routeExportAction.setVisibility(nativeRoutePlaces.size()>=2?View.VISIBLE:View.GONE);
+        if(available){resultsAction.setText("Danh sách "+results.size()+" điểm"+(radiusKm>0?" · "+radiusKm+" km":""));resultsAction.setContentDescription("Mở danh sách "+results.size()+" địa điểm đã tải"+(radiusKm>0?", bán kính "+radiusKm+" km":""));}
+    }
+    private record RouteExportDraft(int routeVersion,int mode,List<RouteExportLogic.Point> points,List<String> names,List<RouteExportLogic.Segment> segments){}
+    private RouteExportDraft routeExportDraft(){
+        if(nativeRoutePlaces.size()<2||selectedMode<0||selectedMode>=MODES.length||RouteExportLogic.travelMode(MODES[selectedMode])==null)return null;
+        List<RouteExportLogic.Point> points=new ArrayList<>();List<String> names=new ArrayList<>();
+        // Do not re-use camera center or device location. Every point belongs to the chosen native route.
+        for(var place:nativeRoutePlaces){if(place==null||!MapResultsLogic.coordinates(place.lat,place.lng))return null;points.add(new RouteExportLogic.Point(place.lat,place.lng));names.add(place.getDisplayName());}
+        try{return new RouteExportDraft(routeVersion,selectedMode,java.util.Collections.unmodifiableList(new ArrayList<>(points)),java.util.Collections.unmodifiableList(new ArrayList<>(names)),RouteExportLogic.split(points));}catch(IllegalArgumentException invalid){return null;}
+    }
+    private boolean sameExportDraft(RouteExportDraft expected){
+        if(isDestroyed()||isFinishing())return false;RouteExportDraft now=routeExportDraft();
+        return now!=null&&now.routeVersion()==expected.routeVersion()&&now.mode()==expected.mode()&&now.points().equals(expected.points());
+    }
+    private void chooseRouteExport(){
+        RouteExportDraft draft=routeExportDraft();
+        if(draft==null){Toast.makeText(this,"Chọn tuyến có đủ tọa độ và phương tiện hợp lệ trước khi mở Google Maps.",Toast.LENGTH_LONG).show();return;}
+        if(draft.segments().size()==1){confirmRouteExport(draft,0);return;}
+        String[] labels=new String[draft.segments().size()];for(int i=0;i<labels.length;i++){
+            var segment=draft.segments().get(i);labels[i]="Chặng "+(i+1)+" · Điểm "+(segment.startIndex()+1)+"–"+(segment.endIndex()+1)+"\n"+draft.names().get(segment.startIndex())+" → "+draft.names().get(segment.endIndex());
+        }
+        // Overlapping endpoints preserve all legs; user explicitly opens each segment in order.
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Tuyến có "+draft.segments().size()+" chặng · Mỗi chặng tối đa 5 điểm")
+            .setItems(labels,(dialog,i)->confirmRouteExport(draft,i)).setNegativeButton("Hủy",null).show();
+    }
+    private void confirmRouteExport(RouteExportDraft draft,int index){
+        if(!sameExportDraft(draft)){Toast.makeText(this,"Tuyến đã thay đổi. Hãy chọn lại trước khi mở Google Maps.",Toast.LENGTH_LONG).show();return;}
+        RouteExportLogic.Segment segment=draft.segments().get(index);int total=draft.segments().size();
+        String scope=total==1?"Toàn bộ "+segment.points().size()+" điểm đã chọn":"Chặng "+(index+1)+"/"+total+" (điểm "+(segment.startIndex()+1)+"–"+(segment.endIndex()+1)+")";
+        StringBuilder message=new StringBuilder(scope+" · "+LABELS[draft.mode()]+"\n\nTọa độ các điểm theo đúng thứ tự sẽ được chuyển sang Google Maps. Không gửi tên điểm, ghi chú, mã lịch trình hay thông tin tài khoản. Google Maps sẽ tự tính tuyến mới, không phải sao chép đường đã vẽ trong ứng dụng.");
+        if(total>1)message.append("\n\nTuyến dài được chia chặng để không bỏ điểm trung gian. Điểm cuối chặng trước là điểm đầu chặng sau. Hãy mở từng chặng theo thứ tự khi cần.");
+        if("TWO_WHEELER".equals(MODES[draft.mode()]))message.append("\n\nGoogle Maps chỉ hỗ trợ xe máy ở một số khu vực. Kiểm tra lại phương tiện trong Google Maps.");
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Mở tuyến trong Google Maps?").setMessage(message.toString())
+            .setNegativeButton("Hủy",null).setPositiveButton("Mở Google Maps",(dialog,w)->launchRouteExport(draft,index,false)).show();
+    }
+    private void launchRouteExport(RouteExportDraft draft,int index,boolean browser){
+        if(!sameExportDraft(draft)){Toast.makeText(this,"Tuyến đã thay đổi. Chưa mở liên kết.",Toast.LENGTH_LONG).show();return;}
+        try{
+            // Construct only on this explicitly authorized tap. Never save or log the URL.
+            String url=RouteExportLogic.url(draft.segments().get(index),MODES[draft.mode()]);
+            Intent view=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url));view.addCategory(Intent.CATEGORY_BROWSABLE);
+            if(browser){startActivity(Intent.createChooser(view,"Chọn trình duyệt để mở Google Maps"));}
+            else{view.setPackage("com.google.android.apps.maps");startActivity(view);}
+        }catch(IllegalArgumentException invalid){Toast.makeText(this,"Không tạo được liên kết tuyến hợp lệ. Giữ nguyên tuyến trong ứng dụng.",Toast.LENGTH_LONG).show();}
+        catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+            if(browser){Toast.makeText(this,"Thiết bị chưa có trình duyệt hỗ trợ liên kết Google Maps.",Toast.LENGTH_LONG).show();return;}
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Không mở được ứng dụng Google Maps")
+                .setMessage("Bạn có thể chọn mở liên kết trong trình duyệt. Tọa độ của đúng chặng vừa xác nhận sẽ được chuyển Google Maps. Không tự động mở trang web.")
+                .setNegativeButton("Ở lại ứng dụng",null).setPositiveButton("Mở bằng trình duyệt",(dialog,w)->launchRouteExport(draft,index,true)).show();
+        }
+    }
+    private void dismissResultsSheet(){var sheet=resultsSheet;resultsSheet=null;if(sheet!=null&&sheet.isShowing())sheet.dismiss();}
+    private void resetRadiusFilter(){radiusKm=0;radiusOrigin=null;if(mapView!=null)mapView.removeCallbacks(radiusExpiry);if(googleMaps!=null)googleMaps.clearResultRadius();}
+    private void expireRadiusFilter(){
+        if(isDestroyed()||isFinishing())return;
+        if(radiusKm>0&&!java.util.Objects.equals(radiusOrigin,resultsOrigin())){resetRadiusFilter();dismissResultsSheet();}
+        updateResultsAction();
+    }
+    private void syncRadiusOverlay(){
+        if(googleMaps==null)return;
+        var origin=resultsOrigin();if(radiusKm>0&&!java.util.Objects.equals(radiusOrigin,origin)){resetRadiusFilter();dismissResultsSheet();}
+        if(radiusKm>0&&origin!=null&&!results.isEmpty()&&!routeOverlayActive())googleMaps.setResultRadius(origin.lat(),origin.lng(),radiusKm*1000d);
+        else googleMaps.clearResultRadius();
+        if(mapView!=null){mapView.removeCallbacks(radiusExpiry);if(radiusKm>0&&originPin==null&&locatedOrigin!=null){long remaining=600000-(android.os.SystemClock.elapsedRealtime()-locatedAt);mapView.postDelayed(radiusExpiry,Math.max(1000,remaining+100));}}
+    }
+    private MapResultsLogic.Origin resultsOrigin(){
+        if(originPin!=null&&MapResultsLogic.coordinates(originPin.lat,originPin.lng))return new MapResultsLogic.Origin(originPin.lat,originPin.lng,"Điểm xuất phát: "+originPin.getDisplayName());
+        boolean permission=androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED||androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.ACCESS_COARSE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if(permission&&locatedOrigin!=null&&android.os.SystemClock.elapsedRealtime()-locatedAt<=600000&&MapResultsLogic.coordinates(locatedOrigin.getLatitude(),locatedOrigin.getLongitude())){
+            return new MapResultsLogic.Origin(locatedOrigin.getLatitude(),locatedOrigin.getLongitude(),"Vị trí thiết bị đã xác định trong 10 phút qua");
+        }
+        return null;
+    }
+    private void showResultsSheet(){
+        if(routeOverlayActive()||results.isEmpty()||isFinishing()||isDestroyed())return;
+        dismissResultsSheet();updateResultsAction();final int generation=resultsGeneration;final MapResultsLogic.Origin origin=resultsOrigin();
+        List<MapResultsLogic.Entry<FullApiModels.MapPlaceItem>> entries=new ArrayList<>();java.util.EnumSet<MapResultsLogic.Category> present=java.util.EnumSet.noneOf(MapResultsLogic.Category.class);
+        for(int i=0;i<results.size();i++){
+            FullApiModels.MapPlaceItem p=results.get(i);if(!MapResultsLogic.coordinates(p.lat,p.lng))continue;
+            entries.add(new MapResultsLogic.Entry<>(p,i,p.getDisplayName(),FormatUtils.safeText(p.address,p.destination),p.types,p.lat,p.lng));present.addAll(MapResultsLogic.categories(p.types));
+        }
+        if(entries.isEmpty())return;
+        var dialog=new com.google.android.material.bottomsheet.BottomSheetDialog(this);resultsSheet=dialog;
+        var root=new android.widget.LinearLayout(this);root.setOrientation(android.widget.LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(12));root.setBackgroundResource(R.drawable.gs_paper);
+        var header=new android.widget.LinearLayout(this);header.setOrientation(android.widget.LinearLayout.HORIZONTAL);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        var title=resultsText("Địa điểm đã tải",20,R.color.gs_text_primary,true);header.addView(title,new android.widget.LinearLayout.LayoutParams(0,-2,1));
+        var close=resultsText("Đóng",14,R.color.gs_primary,true);close.setMinHeight(dp(48));close.setMinWidth(dp(48));close.setGravity(android.view.Gravity.CENTER);close.setOnClickListener(v->dialog.dismiss());header.addView(close,new android.widget.LinearLayout.LayoutParams(-2,-2));root.addView(header);
+        var note=resultsText("Chỉ gồm kết quả hiện có trên bản đồ, không phải toàn bộ địa điểm xung quanh.",12,R.color.gs_text_secondary,false);root.addView(note);
+        var source=resultsText(origin==null?"Chưa có điểm xuất phát. Có thể ghim điểm hoặc dùng nút Vị trí của tôi để sắp theo khoảng cách.":origin.label()+" · Khoảng cách đường chim bay (ước tính), không phải đường đi.",12,R.color.gs_text_secondary,false);if(origin!=null&&!googleMaps.isActive())source.setText(source.getText()+"\nVòng tròn chỉ hiện khi Google Maps sẵn sàng; vẫn lọc được các điểm đã tải.");source.setPadding(0,dp(5),0,dp(7));root.addView(source);
+        var query=new android.widget.EditText(this);query.setSingleLine(true);query.setInputType(android.text.InputType.TYPE_CLASS_TEXT);query.setImeOptions(EditorInfo.IME_ACTION_DONE);query.setTextSize(15);query.setHint("Tìm tên hoặc địa chỉ");query.setContentDescription("Lọc địa điểm theo tên hoặc địa chỉ");query.setMinHeight(dp(48));query.setPadding(dp(12),0,dp(12),0);query.setBackgroundResource(R.drawable.gs_mist);root.addView(query,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        var filters=new android.widget.LinearLayout(this);filters.setOrientation(android.widget.LinearLayout.HORIZONTAL);filters.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        List<MapResultsLogic.Category> categories=new ArrayList<>();categories.add(null);categories.addAll(present);List<String> catLabels=new ArrayList<>();catLabels.add("Tất cả loại");for(var category:present)catLabels.add(category.label);
+        var categorySpinner=new android.widget.Spinner(this);categorySpinner.setContentDescription("Lọc theo loại địa điểm");categorySpinner.setMinimumHeight(dp(48));categorySpinner.setAdapter(resultsSpinner(catLabels));
+        List<String> sortLabels=new ArrayList<>(java.util.Arrays.asList("Thứ tự kết quả","Tên A–Z"));if(origin!=null)sortLabels.add("Gần điểm xuất phát nhất");
+        var sortSpinner=new android.widget.Spinner(this);sortSpinner.setContentDescription("Sắp xếp danh sách địa điểm");sortSpinner.setMinimumHeight(dp(48));sortSpinner.setAdapter(resultsSpinner(sortLabels));
+        filters.addView(categorySpinner,new android.widget.LinearLayout.LayoutParams(0,-2,1));filters.addView(sortSpinner,new android.widget.LinearLayout.LayoutParams(0,-2,1));root.addView(filters);
+        final android.widget.Spinner radiusSpinner;
+        if(origin!=null){
+            var radiusRow=new android.widget.LinearLayout(this);radiusRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);radiusRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            var label=resultsText("Bán kính đường chim bay",13,R.color.gs_text_secondary,true);radiusRow.addView(label,new android.widget.LinearLayout.LayoutParams(0,-2,1));
+            radiusSpinner=new android.widget.Spinner(this);radiusSpinner.setTag("map_radius_filter");radiusSpinner.setContentDescription("Bán kính quanh điểm xuất phát");radiusSpinner.setMinimumHeight(dp(48));radiusSpinner.setAdapter(resultsSpinner(java.util.Arrays.asList("Tất cả","1 km","3 km","5 km","10 km")));radiusSpinner.setSelection(MapResultsLogic.radiusIndex(radiusKm));radiusRow.addView(radiusSpinner,new android.widget.LinearLayout.LayoutParams(0,-2,1));root.addView(radiusRow);
+        }else radiusSpinner=null;
+        var count=resultsText("",13,R.color.gs_primary,true);count.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);count.setPadding(0,dp(4),0,dp(4));root.addView(count);
+        var empty=resultsText("Không có điểm khớp bộ lọc. Thử tên hoặc loại khác.",14,R.color.gs_text_secondary,false);empty.setGravity(android.view.Gravity.CENTER);empty.setPadding(dp(8),dp(18),dp(8),dp(18));empty.setVisibility(View.GONE);root.addView(empty);
+        var recycler=new androidx.recyclerview.widget.RecyclerView(this);recycler.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this));recycler.setClipToPadding(false);
+        var rows=new ArrayList<MapResultsLogic.Row<FullApiModels.MapPlaceItem>>();
+        var adapter=new androidx.recyclerview.widget.RecyclerView.Adapter<MapResultHolder>(){
+            @NonNull @Override public MapResultHolder onCreateViewHolder(@NonNull android.view.ViewGroup parent,int type){return new MapResultHolder();}
+            @Override public void onBindViewHolder(@NonNull MapResultHolder holder,int position){
+                var row=rows.get(position);holder.name.setText(row.entry().name());holder.address.setText(FormatUtils.safeText(row.entry().address(),"Chưa có địa chỉ"));holder.category.setText(MapResultsLogic.labels(row.categories()));
+                holder.distance.setVisibility(row.distanceKm()==null?View.GONE:View.VISIBLE);if(row.distanceKm()!=null)holder.distance.setText(formatStraightDistance(row.distanceKm()));
+                holder.itemView.setOnClickListener(v->{
+                    if(generation!=resultsGeneration||routeOverlayActive()||!results.contains(row.entry().place())){dialog.dismiss();return;}
+                    dialog.dismiss();showPlacePreview(row.entry().place());
+                });
+            }
+            @Override public int getItemCount(){return rows.size();}
+        };recycler.setAdapter(adapter);root.addView(recycler,new android.widget.LinearLayout.LayoutParams(-1,0,1));
+        Runnable update=()->{
+            if(generation!=resultsGeneration)return;
+            int index=categorySpinner.getSelectedItemPosition();MapResultsLogic.Category selected=index>=0&&index<categories.size()?categories.get(index):null;
+            int order=sortSpinner.getSelectedItemPosition();MapResultsLogic.Sort sort=order==1?MapResultsLogic.Sort.NAME:order==2?MapResultsLogic.Sort.DISTANCE:MapResultsLogic.Sort.LOADED;
+            if(!java.util.Objects.equals(origin,resultsOrigin())){resetRadiusFilter();dialog.dismiss();updateResultsAction();return;}
+            int selectedRadius=radiusSpinner==null?0:MapResultsLogic.radiusForIndex(radiusSpinner.getSelectedItemPosition());
+            if(radiusKm!=selectedRadius){radiusKm=selectedRadius;radiusOrigin=radiusKm>0?origin:null;updateResultsAction();}
+            rows.clear();rows.addAll(MapResultsLogic.rows(entries,query.getText().toString(),selected,sort,origin,selectedRadius));
+            count.setText(rows.size()+" / "+entries.size()+" điểm đã tải"+(selectedRadius>0?" · Bán kính "+selectedRadius+" km":""));empty.setVisibility(rows.isEmpty()?View.VISIBLE:View.GONE);recycler.setVisibility(rows.isEmpty()?View.GONE:View.VISIBLE);adapter.notifyDataSetChanged();if(!rows.isEmpty())recycler.scrollToPosition(0);
+        };
+        query.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}public void afterTextChanged(android.text.Editable e){}});
+        var filterListener=new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){update.run();}public void onNothingSelected(android.widget.AdapterView<?> parent){}};
+        categorySpinner.setOnItemSelectedListener(filterListener);sortSpinner.setOnItemSelectedListener(filterListener);if(radiusSpinner!=null)radiusSpinner.setOnItemSelectedListener(filterListener);
+        dialog.setContentView(root);dialog.setOnDismissListener(d->{if(resultsSheet==dialog)resultsSheet=null;});
+        dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        root.setFocusableInTouchMode(true);root.requestFocus();
+        // Fixed viewport gives rows a bounded, recyclable region instead of building a long stack of cards.
+        android.view.View sheet=dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);if(sheet!=null){var lp=sheet.getLayoutParams();lp.height=-1;sheet.setLayoutParams(lp);dialog.getBehavior().setMaxHeight((int)(getResources().getDisplayMetrics().heightPixels*.84f));}
+        dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);update.run();
+    }
+    private android.widget.ArrayAdapter<String> resultsSpinner(List<String> options){
+        var adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_item,options);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);return adapter;
+    }
+    private android.widget.TextView resultsText(String label,int size,int color,boolean bold){
+        var text=new android.widget.TextView(this);text.setText(label);text.setTextSize(size);text.setTextColor(getColor(color));if(bold)text.setTypeface(text.getTypeface(),android.graphics.Typeface.BOLD);return text;
+    }
+    private String formatStraightDistance(double km){return km<1?String.format(Locale.forLanguageTag("vi-VN"),"≈ %.0f m",km*1000):String.format(Locale.forLanguageTag("vi-VN"),"≈ %.1f km",km);}
+    private final class MapResultHolder extends androidx.recyclerview.widget.RecyclerView.ViewHolder {
+        final android.widget.TextView name,address,category,distance;
+        MapResultHolder(){super(new android.widget.LinearLayout(InteractiveMapActivity.this));var row=(android.widget.LinearLayout)itemView;row.setOrientation(android.widget.LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setMinimumHeight(dp(78));row.setBackgroundResource(R.drawable.gs_mist);row.setFocusable(true);
+            var info=new android.widget.LinearLayout(InteractiveMapActivity.this);info.setOrientation(android.widget.LinearLayout.VERTICAL);row.addView(info,new android.widget.LinearLayout.LayoutParams(0,-2,1));
+            name=resultsText("",15,R.color.gs_text_primary,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(name);
+            address=resultsText("",13,R.color.gs_text_secondary,false);address.setMaxLines(2);address.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(address);
+            category=resultsText("",12,R.color.gs_primary,true);category.setMaxLines(2);info.addView(category);
+            distance=resultsText("",13,R.color.gs_primary,true);distance.setPadding(dp(8),0,0,0);row.addView(distance,new android.widget.LinearLayout.LayoutParams(-2,-2));
+            var lp=new androidx.recyclerview.widget.RecyclerView.LayoutParams(-1,-2);lp.bottomMargin=dp(6);row.setLayoutParams(lp);
+        }
+    }
     private void showNearby(List<FullApiModels.MapPlaceItem> nearby) {
         var dialog = new com.google.android.material.bottomsheet.BottomSheetDialog(this);
         var scroll = new androidx.core.widget.NestedScrollView(this);
@@ -488,6 +712,9 @@ public class InteractiveMapActivity extends AppCompatActivity {
     }
 
     private void showPlacePreview(FullApiModels.MapPlaceItem place) {
+        EnvironmentTheme chosen=EnvironmentTheme.detect(place.getDisplayName());
+        if(chosen==null&&!EnvironmentTheme.explicitAmbiguous(place.getDisplayName()))chosen=EnvironmentVisuals.destinationContext(place.destination);
+        EnvironmentVisuals.activateContext(this,chosen);
         binding.mapCards.setVisibility(View.GONE);
         boolean same = isOrigin(place);
         binding.startHere.setVisibility(same ? View.GONE : View.VISIBLE);
@@ -555,7 +782,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
     private void pickRoute(FullApiModels.MapPlaceItem destination) {
         List<FullApiModels.MapPlaceItem> choices = new ArrayList<>();
         for (var p : currentPlaces) {
-            if (p != null && p.lat != null && p.lng != null && p != destination) choices.add(p);
+            if (p != null && p.lat != null && p.lng != null && !MapPlaceIdentity.same(p,destination)) choices.add(p);
         }
         if (choices.size() < (destination == null ? 2 : 1)) {
             Toast.makeText(this, "Cần hai địa điểm có tọa độ để vẽ tuyến.", Toast.LENGTH_SHORT).show();
@@ -595,21 +822,35 @@ public class InteractiveMapActivity extends AppCompatActivity {
 
     private void drawSelected(List<FullApiModels.MapPlaceItem> places) {
         if (places.size() < 2) return;
+        manualCamera = false;
         binding.btnDrawRoute.setText("Xóa tuyến");
         binding.mapInteractive.getOverlays().removeIf(o -> o instanceof Marker || o instanceof RoutePins);
         binding.mapRow.removeAllViews();
         var route = new ArrayList<>(places);
         nativeRoutePlaces = new ArrayList<>(route);
+        dismissResultsSheet();updateResultsAction();
+        lastPinGroups=java.util.Collections.emptyList();
         refreshNativeRoutePins();
         mapView.getOverlays().add(new RoutePins(mapView, route, index -> showPlacePreview(route.get(index))));
         for (int i = 0; i < route.size(); i++) addPlaceCard(route.get(i),i+1);
         mapView.invalidate();
         binding.mapCards.scrollTo(0, 0);
         closePreview();
-        List<FullApiModels.LatLngPoint> points = new ArrayList<>();
-        for (var place : places) points.add(new FullApiModels.LatLngPoint(place.lat, place.lng));
+        List<FullApiModels.LatLngPoint> points = MapPlaceIdentity.routePoints(places);
         if (points.size() >= 2) requestAndDrawRoute(points.get(0), points.get(points.size() - 1),
                 new ArrayList<>(points.subList(1,points.size() - 1)));
+        else {
+            routeVersion++;
+            if (routing != null) routing.cancel();
+            binding.mapInteractive.getOverlays().removeIf(o -> o instanceof Polyline);
+            googleMaps.clearRoute();
+            binding.travelModes.setVisibility(View.GONE);
+            binding.tvRouteSummary.setText("Các điểm cùng vị trí · Không cần di chuyển");
+            binding.tvRouteSummary.setVisibility(View.VISIBLE);
+            binding.tvRouteSummary.setOnClickListener(null);
+            if (!points.isEmpty()) centerOn(new GeoPoint(points.get(0).lat,points.get(0).lng));
+            mapView.invalidate();
+        }
     }
 
     private int routeVersion;
@@ -736,7 +977,7 @@ public class InteractiveMapActivity extends AppCompatActivity {
                         if (bounds.getLatNorth() > bounds.getLatSouth() && bounds.getLonEast() > bounds.getLonWest()) {
                             int pad = Math.min(dp(104), mapView.getWidth()/4);
                             mapView.zoomToBoundingBox(bounds, Motion.enabled(), pad, 16.3, null);
-                            googleMaps.bounds(routeGeo, pad, Motion.enabled(), 16.3f);
+                            if (!manualCamera) googleMaps.bounds(routeGeo, pad, Motion.enabled(), 16.3f);
                         }
                         binding.mapInteractive.invalidate();
                     }
@@ -758,6 +999,8 @@ public class InteractiveMapActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        resetRadiusFilter();
+        dismissResultsSheet();
         mapView.removeCallbacks(updatePins);
         routeVersion++;
         if (routing != null) routing.cancel();
@@ -767,11 +1010,12 @@ public class InteractiveMapActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        binding.mapInteractive.onResume();
+        binding.mapInteractive.onResume();updateResultsAction();
     }
 
     @Override
     protected void onPause() {
+        if(mapView!=null)mapView.removeCallbacks(radiusExpiry);
         super.onPause();
         binding.mapInteractive.onPause();
     }

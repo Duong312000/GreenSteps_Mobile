@@ -1,0 +1,7 @@
+<resources>
+    <item type="id" name="tripOverviewIntro"/>
+    <item type="id" name="tripExpensesChrome"/>
+    <item type="id" name="catalogFilterSurface"/>
+    <item type="id" name="catalogCountSurface"/>
+    <item type="id" name="catalogSavedActionsSurface"/>
+</resources>

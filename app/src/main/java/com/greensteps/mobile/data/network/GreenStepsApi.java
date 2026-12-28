@@ -18,6 +18,7 @@ import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
+import retrofit2.http.PATCH;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -99,7 +100,7 @@ public interface GreenStepsApi {
     @GET("destinations")
     Call<FullApiModels.GeographyListResponse> getDestinations();
 
-    @GET("tours")
+    @GET("tours?summary=1")
     Call<List<CatalogItem>> getTours();
 
     @GET("tours/{id}")
@@ -199,6 +200,10 @@ public interface GreenStepsApi {
     @POST("food/places/{id}/reservations")
     Call<FullApiModels.FoodReservationResult> reserveFoodPlace(@Path("id") String id, @Body FullApiModels.FoodReservationRequest body);
 
+    @GET("food/reservations/{id}")
+    Call<FullApiModels.FoodReservationResult> getFoodReservation(@Path("id") String id,@Header("x-food-reservation-capability") String capability);
+    @POST("food/reservations/{id}/cancel")
+    Call<FullApiModels.FoodReservationResult> cancelFoodReservation(@Path("id") String id,@Header("x-food-reservation-capability") String capability,@Body Map<String,Object> body);
     // --- M08: Favorites ---
     @GET("favorites?limit=100")
     Call<CustomerModels.FavoritesResponse> favoritePage(@Query("page") int page);
@@ -210,6 +215,9 @@ public interface GreenStepsApi {
     Call<BookingModels.BasicResponse> removeFavorite(@Path("type") String type, @Path("targetId") String targetId);
 
     // --- M09: AI Chat & Schedule Editor ---
+    @GET("support/contact")
+    Call<FullApiModels.SupportContactResponse> supportContact();
+
     @POST("support/chat")
     Call<ItineraryModels.AiChatResponse> planChat(@Body ItineraryModels.AiChatRequest body);
 
@@ -221,6 +229,9 @@ public interface GreenStepsApi {
 
     @GET("itineraries/{id}")
     Call<FullApiModels.ItineraryDetailResponse> getItineraryDetail(@Path("id") String id);
+
+    @GET("itineraries/{id}/revision")
+    Call<com.google.gson.JsonObject> tripRevision(@Path("id") String id);
 
     @POST("itineraries")
     Call<BookingModels.BasicResponse> createItinerary(@Body CustomerModels.CreateItineraryRequest body);
@@ -239,6 +250,33 @@ public interface GreenStepsApi {
 
     @POST("itineraries/{id}/join")
     Call<BookingModels.BasicResponse> joinItinerary(@Path("id") String id);
+
+    @POST("itineraries/{id}/join")
+    Call<BookingModels.BasicResponse> joinItineraryWithToken(@Path("id") String id,@Body java.util.Map<String,String> body);
+
+    @GET("itineraries/{id}/members")
+    Call<FullApiModels.TripMemberRoster> listTripMembers(@Path("id") String id);
+
+    @GET("itineraries/{id}/invites")
+    Call<FullApiModels.TripInviteRoster> listTripInvites(@Path("id") String id);
+
+    @GET("itineraries/{id}/history")
+    Call<FullApiModels.TripHistory> tripHistory(@Path("id") String id);
+
+    @POST("itineraries/{id}/transfer")
+    Call<BookingModels.BasicResponse> transferTrip(@Path("id") String id,@Body java.util.Map<String,Object> body);
+
+    @POST("itineraries/{id}/restore")
+    Call<BookingModels.BasicResponse> restoreTrip(@Path("id") String id,@Body java.util.Map<String,Object> body);
+
+    @PATCH("itineraries/{id}/members/{userId}")
+    Call<BookingModels.BasicResponse> updateTripMemberRole(@Path("id") String id,@Path("userId") String userId,@Body java.util.Map<String,String> body);
+
+    @DELETE("itineraries/{id}/members/{userId}")
+    Call<BookingModels.BasicResponse> removeTripMember(@Path("id") String id,@Path("userId") String userId);
+
+    @DELETE("itineraries/{id}/invites/{inviteId}")
+    Call<BookingModels.BasicResponse> revokeTripInvite(@Path("id") String id,@Path("inviteId") String inviteId);
 
     @POST("wallet/pay")
     Call<BookingModels.BasicResponse> payItineraryWithWallet(@Body FullApiModels.PayItineraryRequest body);
@@ -270,7 +308,7 @@ public interface GreenStepsApi {
     Call<BookingModels.BasicResponse> requestCheckoutOtp(@Body FullApiModels.EmailRequest body);
 
     @POST("auth/verify-checkout-otp")
-    Call<BookingModels.BasicResponse> verifyCheckoutOtp(@Body FullApiModels.CheckoutOtpRequest body);
+    Call<AuthModels.AuthResponse> verifyCheckoutOtp(@Body FullApiModels.CheckoutOtpRequest body);
 
     @POST("bookings")
     Call<BookingModels.CreateBookingResponse> createBooking(
@@ -286,6 +324,9 @@ public interface GreenStepsApi {
 
     @GET("bookings/lookup/phone")
     Call<BookingModels.LookupResponse> lookupBookingsByPhone(@Query("phone") String phone, @Query("email") String email);
+
+    @GET("bookings/lookup/phone")
+    Call<BookingModels.LookupResponse> lookupOwnBookings(@Query("phone") String phone, @Query("email") String email, @Query("bookingId") String bookingId);
 
     @POST("bookings/cancel")
     Call<BookingModels.BasicResponse> cancelBooking(@Body BookingModels.CancelBookingRequest body);
@@ -313,6 +354,19 @@ public interface GreenStepsApi {
             @Path("bookingId") String bookingId,
             @Header("x-booking-payment-capability") String capability
     );
+
+    @POST("bookings/guest/recovery/start")
+    Call<com.greensteps.mobile.data.model.GuestOrderModels.RecoveryResponse> startGuestRecovery(@Body com.greensteps.mobile.data.model.GuestOrderModels.RecoveryStart request);
+    @POST("bookings/guest/recovery/verify")
+    Call<com.greensteps.mobile.data.model.GuestOrderModels.RecoveryResponse> verifyGuestRecovery(@Body com.greensteps.mobile.data.model.GuestOrderModels.RecoveryVerify request);
+
+    @GET("bookings/guest/{id}")
+    Call<com.greensteps.mobile.data.model.GuestOrderModels.Detail> getGuestOrder(
+            @Path("id") String id, @Header("X-Guest-Management-Capability") String capability);
+    @POST("bookings/guest/{id}/requests")
+    Call<com.greensteps.mobile.data.model.GuestOrderModels.SubmitResponse> submitGuestOrderRequest(
+            @Path("id") String id, @Header("X-Guest-Management-Capability") String capability,
+            @Body com.greensteps.mobile.data.model.GuestOrderModels.Request request);
 
     // --- M12: GreenSteps Wallet v2 ---
     @GET("wallet/overview")
@@ -402,4 +456,19 @@ public interface GreenStepsApi {
 
     @GET("community/hashtags/trending")
     Call<List<Map<String, Object>>> getTrendingHashtags();
+    // Explicit group tools: separate from guest/private device records.
+    @GET("itineraries/{id}/group/{kind}")
+    Call<com.google.gson.JsonObject> groupList(@Path("id") String id,@Path("kind") String kind);
+    @GET("itineraries/{id}/group/{kind}/{recordId}")
+    Call<com.google.gson.JsonObject> groupDetail(@Path("id") String id,@Path("kind") String kind,@Path("recordId") String recordId);
+    @POST("itineraries/{id}/group/{kind}/ops")
+    Call<com.google.gson.JsonObject> groupOp(@Path("id") String id,@Path("kind") String kind,@Body com.google.gson.JsonObject body);
+    @GET("partner/mobile/orders")
+    Call<com.greensteps.mobile.data.model.ProviderModels.OrdersResponse> providerMobileOrders(@Query("page") int page,@Query("limit") int limit,@Query("fromDate") String fromDate,@Query("toDate") String toDate,@Query("type") String type);
+    @POST("partner/mobile/orders/{id}/accept")
+    Call<com.greensteps.mobile.data.model.ProviderModels.ActionResponse> providerAccept(@Path("id") String id);
+    @POST("partner/mobile/orders/{id}/checkin")
+    Call<com.greensteps.mobile.data.model.ProviderModels.ActionResponse> providerCheckIn(@Path("id") String id,@Body com.greensteps.mobile.data.model.ProviderModels.CheckInRequest request);
+    @POST("partner/mobile/orders/{id}/complete")
+    Call<com.greensteps.mobile.data.model.ProviderModels.ActionResponse> providerComplete(@Path("id") String id);
 }

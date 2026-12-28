@@ -40,19 +40,36 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Motion.beginResponsiveBoot();
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        com.greensteps.mobile.util.InsetsHelper.applyTopInset(binding.fragmentContainer);
         com.greensteps.mobile.util.InsetsHelper.applyBottomInset(binding.bottomNav);
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (root, insets) -> {
-            int ime = androidx.core.view.WindowInsetsCompat.Type.ime();
-            boolean typing = insets.isVisible(ime);
-            binding.bottomNav.setVisibility(typing ? View.GONE : View.VISIBLE);
-            int bottom = typing ? insets.getInsets(ime).bottom : 0;
-            if (root.getPaddingBottom() != bottom) root.setPadding(0, 0, 0, bottom);
+        // Top protection belongs to the common root: the offline notice is just
+        // above the viewport and must never enter the status bar/cutout.
+        final View rootView=binding.getRoot(), viewport=binding.worldViewport, banner=binding.tvOfflineBanner;
+        final int rootLeft=rootView.getPaddingLeft(),rootTop=rootView.getPaddingTop(),
+                rootRight=rootView.getPaddingRight(),rootBottom=rootView.getPaddingBottom();
+        final int viewportLeft=viewport.getPaddingLeft(),viewportTop=viewport.getPaddingTop(),
+                viewportRight=viewport.getPaddingRight(),viewportBottom=viewport.getPaddingBottom();
+        final int bannerLeft=banner.getPaddingLeft(),bannerTop=banner.getPaddingTop(),
+                bannerRight=banner.getPaddingRight(),bannerBottom=banner.getPaddingBottom();
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootView,(root,insets)->{
+            int safeType=androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    |androidx.core.view.WindowInsetsCompat.Type.displayCutout();
+            androidx.core.graphics.Insets safe=insets.getInsets(safeType);
+            int ime=androidx.core.view.WindowInsetsCompat.Type.ime();
+            boolean typing=insets.isVisible(ime);
+            binding.bottomNav.setVisibility(typing?View.GONE:View.VISIBLE);
+            int bottom=typing?insets.getInsets(ime).bottom:0;
+            padIfChanged(root,rootLeft,rootTop+safe.top,rootRight,rootBottom+bottom);
+            // Side protection belongs to children independently; top is applied
+            // only once by the root. Preserve the notice's intrinsic 16/8dp.
+            padIfChanged(viewport,viewportLeft+safe.left,viewportTop,viewportRight+safe.right,viewportBottom);
+            padIfChanged(banner,bannerLeft+safe.left,bannerTop,bannerRight+safe.right,bannerBottom);
             return insets;
         });
+        androidx.core.view.ViewCompat.requestApplyInsets(rootView);
 
         NotificationHelper.ensureChannel(this);
         if (new com.greensteps.mobile.data.local.SessionManager(this).isLoggedIn()) requestNotificationPermissionIfNeeded();
@@ -81,6 +98,10 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         if (savedInstanceState == null) {
             binding.bottomNav.setSelectedItemId(initialTab);
         }
+        Motion.releaseBootMotionWhenResponsive(binding.getRoot(),()->{
+            Fragment active=getSupportFragmentManager().getPrimaryNavigationFragment();
+            if(active instanceof HomeFragment)((HomeFragment)active).onBootMotionReady();
+        });
         binding.bottomNav.setOnItemReselectedListener(item -> {
             Fragment tab = getSupportFragmentManager().getPrimaryNavigationFragment();
             if (tab == null || tab.getView() == null) return;
@@ -97,6 +118,13 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
                 else scroll.scrollTo(0,0);
             }
         });
+    }
+
+    private static void padIfChanged(View view,int left,int top,int right,int bottom){
+        if(view.getPaddingLeft()!=left||view.getPaddingTop()!=top
+                ||view.getPaddingRight()!=right||view.getPaddingBottom()!=bottom){
+            view.setPadding(left,top,right,bottom);
+        }
     }
 
     @Override
@@ -117,6 +145,18 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
     @Override
     public void onNetworkChanged(boolean isConnected) {
         binding.tvOfflineBanner.setVisibility(isConnected ? View.GONE : View.VISIBLE);
+    }
+
+    void alignHomeBackdrop(View banner,boolean animate){
+        if(binding==null||banner==null||!(getSupportFragmentManager().getPrimaryNavigationFragment() instanceof HomeFragment))return;
+        int[] a=new int[2],b=new int[2];banner.getLocationOnScreen(a);binding.mainWorldBackdrop.getLocationOnScreen(b);
+        int fade=Math.min(banner.getHeight(),getResources().getDimensionPixelSize(R.dimen.gs_banner_blend_depth));
+        binding.mainWorldBackdrop.setContentAnchor(a[1]+banner.getHeight()-b[1]-fade,animate);
+    }
+    void openNewTripFromExplore() {
+        showPlanner();
+        Fragment planner=getSupportFragmentManager().getPrimaryNavigationFragment();
+        if (planner instanceof ItineraryFragment) ((ItineraryFragment)planner).openCreateDialog();
     }
 
     void showPlanner() {
@@ -156,9 +196,11 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         Fragment next = manager.findFragmentByTag(tag);
         Fragment current = manager.getPrimaryNavigationFragment();
         if (next != null && next == current) return;
+        if(current instanceof HomeFragment)EnvironmentVisuals.activateContext(this,((HomeFragment)current).consumeBrowseTheme());
+        binding.fragmentContainer.finishReveal();
+        View oldPage=current==null?null:current.getView();
         androidx.fragment.app.FragmentTransaction tx = manager.beginTransaction()
-                .setReorderingAllowed(true)
-                .setCustomAnimations(Motion.enabled() ? R.anim.gs_tab_in : 0, Motion.enabled() ? R.anim.gs_tab_out : 0);
+                .setReorderingAllowed(true);
         if (current != null) {
             tx.hide(current).setMaxLifecycle(current, androidx.lifecycle.Lifecycle.State.STARTED);
             android.view.View focus = getCurrentFocus();
@@ -176,6 +218,20 @@ public class MainActivity extends AppCompatActivity implements NetworkMonitorRec
         }
         tx.setMaxLifecycle(next, androidx.lifecycle.Lifecycle.State.RESUMED)
                 .setPrimaryNavigationFragment(next).commitNow();
+        if(!(next instanceof HomeFragment))binding.mainWorldBackdrop.setContentAnchor(0,true);
+        else ((HomeFragment)next).alignBackdrop(true);
+        if (current != null && Motion.interactionAllowed(binding.getRoot())) {
+            binding.fragmentContainer.reveal(oldPage,next.getView(),tabOrder(next)>=tabOrder(current));
+            View active=binding.bottomNav.findViewById(binding.bottomNav.getSelectedItemId());
+            if(active!=null)CinematicEffects.pulse(active);
+        }
+    }
+
+    private static int tabOrder(Fragment fragment) {
+        if(fragment instanceof HomeFragment)return 0;
+        if(fragment instanceof CommunityFragment)return 1;
+        if(fragment instanceof ItineraryFragment)return 2;
+        return 3;
     }
 
     private void requestNotificationPermissionIfNeeded() {

@@ -1,19 +1,20 @@
 <resources>
     <bool name="gs_light_bars">false</bool>
-    <color name="gs_bg_primary">#0F131C</color>
-    <color name="gs_bg_canvas">#0A0D14</color>
-    <color name="gs_surface_subtle">#1B202E</color>
-    <color name="gs_border_hairline">#40554C</color>
-    <color name="gs_text_primary">#ECFDF5</color>
-    <color name="gs_text_secondary">#A7F3D0</color>
-    <color name="gs_text_muted">#A8BEB5</color>
-    <color name="gs_primary">#34D399</color>
-    <color name="gs_primary_dark">#6EE7B7</color>
-    <color name="gs_mint_surface">#064E3B</color>
-    <color name="gs_selected">#295746</color>
-    <color name="gs_on_primary">#083628</color>
+    <color name="gs_bg_primary">#19271F</color>
+    <color name="gs_bg_canvas">#101A14</color>
+    <color name="gs_surface_subtle">#25352A</color>
+    <color name="gs_border_hairline">#3F5042</color>
+    <color name="gs_text_primary">#F1EEE5</color>
+    <color name="gs_text_secondary">#C7D0C1</color>
+    <color name="gs_text_muted">#A4B1A0</color>
+    <color name="gs_primary">#A3C8A8</color>
+    <color name="gs_primary_dark">#BDD5AB</color>
+    <color name="gs_mint_surface">#2A4230</color>
+    <color name="gs_selected">#334D38</color>
+    <color name="gs_on_primary">#172F21</color>
     <color name="gs_status_pending_text">#FFDF8E</color>
     <color name="gs_status_pending_bg">#503C1D</color>
     <color name="gs_status_error_text">#FFB7B2</color>
     <color name="gs_status_error_bg">#532D2B</color>
+    <color name="gs_accent_emerald">#A0BDA0</color>
 </resources>

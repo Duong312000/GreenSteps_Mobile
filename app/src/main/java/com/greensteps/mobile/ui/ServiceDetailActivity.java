@@ -89,7 +89,13 @@ public class ServiceDetailActivity extends AppCompatActivity {
             showDetailMapWhenVisible();
             int height = binding.ivHero.getHeight();
             if (height <= 0) return;
-            if (Motion.enabled()) binding.ivHero.setTranslationY(Math.min(height,y) * .25f);
+            // Overscan keeps the moving photo covering its entire original frame.
+            // The controls retain their fixed layer and the image never exposes a blank strip.
+            float drift = Motion.ambientAllowed(binding.ivHero) ? Math.min(height, Math.max(0,y)) * .075f : 0f;
+            float overscan = 1f + 2f * drift / height;
+            binding.ivHero.setScaleX(overscan);
+            binding.ivHero.setScaleY(overscan);
+            binding.ivHero.setTranslationY(drift);
             boolean show = y >= height - dp(52);
             binding.miniHeader.setVisibility(show ? android.view.View.VISIBLE : android.view.View.GONE);
             binding.miniHeader.setAlpha(Motion.enabled() ? Math.max(0f, Math.min(1f,(y-height+dp(52))/(float)dp(48))) : 1f);
@@ -117,7 +123,10 @@ public class ServiceDetailActivity extends AppCompatActivity {
                 .setTitle("Hủy và hoàn tiền")
                 .setMessage("Đơn có cọc tạm giữ được hoàn cọc về ví khi hủy trước ít nhất 3 ngày. Hủy muộn sẽ mất cọc. Yêu cầu hoàn tiền riêng cần được xét duyệt.")
                 .setPositiveButton("Đóng",null).setNeutralButton("Trợ giúp",(d,w) -> startActivity(new Intent(this, HelpCenterActivity.class))).show());
-        if (!item.isLodging()) binding.tvDetailPrice.setText(FormatUtils.formatVnd(item.getPriceValue()));
+        if (!item.isLodging()) {
+            binding.tvDetailPrice.setText(FormatUtils.formatVnd(item.getPriceValue()));
+            if (item.isTour && item.getPriceValue()>0) binding.detailPriceLabel.setText("Giá từ / khách");
+        }
 
         int radiusPx = (int) (12 * getResources().getDisplayMetrics().density);
         Glide.with(this)
@@ -169,11 +178,6 @@ public class ServiceDetailActivity extends AppCompatActivity {
                         .putExtra("item", selected).putExtra("room_id", room.id));
                 return;
             }
-            if (!sessionManager.isLoggedIn()) {
-                afterLogin = () -> binding.btnBookNow.performClick();
-                login.launch(new Intent(this, AuthActivity.class));
-                return;
-            }
             Intent checkout = new Intent(this, BookingCheckoutActivity.class);
             checkout.putExtra("item", selected);
             startActivity(checkout);
@@ -211,6 +215,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
     private void showTour(TourDetail tour) {
         if (isDestroyed() || isFinishing()) return;
         editableTour = tour;
+        if(item.isTour){item.pilotDepartures=tour.pilotDepartures;item.bookingEnabled=tour.bookingEnabled;}
         setupMap(tour);
         if (Boolean.FALSE.equals(tour.bookingEnabled)) {
             binding.btnBookNow.setEnabled(false);
@@ -223,17 +228,18 @@ public class ServiceDetailActivity extends AppCompatActivity {
             for (int i = 0; i < photos.size(); i++) {
                 int index = i;
                 android.widget.ImageView thumb = new android.widget.ImageView(this);
-                android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams(dp(80),dp(60));
+                android.widget.LinearLayout.LayoutParams size = new android.widget.LinearLayout.LayoutParams(dp(96),dp(70));
                 size.setMarginEnd(dp(8));
                 thumb.setLayoutParams(size);
                 thumb.setContentDescription(getString(R.string.photo_number, i + 1, photos.size()));
                 thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
                 thumb.setOnClickListener(v -> choosePhoto(photos, index));
                 binding.photos.addView(thumb);
-                Glide.with(thumb).load(photos.get(i)).transform(new CenterCrop(),new RoundedCorners(dp(10)))
+                Glide.with(thumb).load(photos.get(i)).transform(new CenterCrop(),new RoundedCorners(dp(4)))
                         .error(R.drawable.bg_image_placeholder).into(thumb);
             }
-            choosePhoto(photos,0);
+            int initialPhoto = photos.indexOf(item.getDisplayImage());
+            choosePhoto(photos,Math.max(0,initialPhoto));
             android.view.GestureDetector gestures = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
                     if (a == null || Math.abs(vx) < Math.abs(vy) || Math.abs(b.getX()-a.getX()) < dp(32)) return false;
@@ -267,8 +273,8 @@ public class ServiceDetailActivity extends AppCompatActivity {
             android.widget.TextView header = line("", 15, true);
             header.setMinHeight(dp(48));
             header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            header.setBackgroundResource(R.drawable.gs_mist);
-            header.setPaddingRelative(dp(12),0,dp(12),0);
+            header.setBackgroundResource(android.R.color.transparent);
+            header.setPaddingRelative(0,dp(4),0,dp(4));
             android.widget.LinearLayout stops = new android.widget.LinearLayout(this);
             stops.setOrientation(android.widget.LinearLayout.VERTICAL);
             binding.timeline.addView(stops);
@@ -333,7 +339,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
         }
         binding.ivHero.setTag(R.id.photos,index);
         binding.gallery.smoothScrollTo(Math.max(0,binding.photos.getChildAt(index).getLeft() - dp(80)),0);
-        PhotoViewer.attach(binding.ivHero,url);
+        PhotoViewer.attach(binding.ivHero,photos,index);
     }
 
     private void showDetailRetry() {
@@ -529,8 +535,8 @@ public class ServiceDetailActivity extends AppCompatActivity {
             shown++;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(12), dp(10), dp(12), dp(10));
-            card.setBackgroundResource(R.drawable.bg_surface_hairline);
+            card.setPadding(0, dp(16), 0, dp(14));
+            card.setBackgroundResource(android.R.color.transparent);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = dp(9);
             roomRows.addView(card, lp);
@@ -578,8 +584,8 @@ public class ServiceDetailActivity extends AppCompatActivity {
     private void detailHeading(LinearLayout panel, String heading) {
         var title = detailText(panel, heading, true);
         if (title != null) {
-            title.setTextSize(18);
-            title.setPadding(0,dp(16),0,dp(4));
+            title.setTextSize(20);
+            title.setPadding(0,dp(24),0,dp(8));
         }
     }
 
@@ -587,7 +593,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
         if (value == null || value.trim().isEmpty()) return null;
         android.widget.TextView text = new android.widget.TextView(this);
         text.setText(value);
-        text.setTextSize(strong ? 15 : 13.5f);
+        text.setTextSize(strong ? 16 : 14f);
         text.setTextColor(getColor(strong ? R.color.gs_text_primary : R.color.gs_text_secondary));
         if (strong) text.setTypeface(text.getTypeface(), android.graphics.Typeface.BOLD);
         text.setPadding(0,dp(4),0,dp(4));
@@ -632,7 +638,11 @@ public class ServiceDetailActivity extends AppCompatActivity {
     }
 
     private void refreshFavorite() {
-        if (!sessionManager.isLoggedIn() || item.id == null) return;
+        if (item.id == null) return;
+        if (!sessionManager.isLoggedIn()) {
+            setFavorite(new com.greensteps.mobile.data.local.GuestFavorites(this).contains(item));
+            return;
+        }
         binding.btnFavorite.setEnabled(false);
         FavoriteCatalog.load(this, list -> {
             if (isDestroyed()) return;
@@ -662,8 +672,11 @@ public class ServiceDetailActivity extends AppCompatActivity {
 
     private void toggleFavorite() {
         if (!sessionManager.isLoggedIn()) {
-            afterLogin = this::toggleFavorite;
-            login.launch(new Intent(this, AuthActivity.class));
+            var store = new com.greensteps.mobile.data.local.GuestFavorites(this);
+            boolean remove = store.contains(item);
+            boolean ok = remove ? store.remove(com.greensteps.mobile.data.local.GuestFavorites.typeOf(item),item.id) : store.save(item);
+            if (ok) { setFavorite(!remove); Motion.acknowledge(binding.btnFavorite); }
+            else Toast.makeText(this,"Chưa cập nhật được yêu thích.",Toast.LENGTH_SHORT).show();
             return;
         }
         if (item.id == null) return;
@@ -840,7 +853,7 @@ public class ServiceDetailActivity extends AppCompatActivity {
                 report.setOnClickListener(v -> confirmReport(review));
                 row.addView(report);
             }
-            if (i % 2 == 0) row.setBackgroundResource(R.drawable.gs_mist);
+            if (i > 0) { android.view.View rule = new android.view.View(this); rule.setBackgroundColor(getColor(R.color.gs_border_hairline)); binding.reviewRows.addView(rule,new LinearLayout.LayoutParams(-1,dp(1))); }
             binding.reviewRows.addView(row);
             if (review.id != null && !review.id.trim().isEmpty()) {
                 var actions = new LinearLayout(this);

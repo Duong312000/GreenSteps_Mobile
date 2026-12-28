@@ -17,7 +17,8 @@ public final class TrailView extends View {
     private final Path ridge = new Path();
     private final PathMeasure path = new PathMeasure();
     private final float[] point = new float[2];
-    private final int green;
+    private int green;
+    private int sun=0xfff2c14e;
     private ValueAnimator loop;
     private float progress = .3f;
     private boolean visible;
@@ -65,6 +66,7 @@ public final class TrailView extends View {
         }
     }
 
+    void setPalette(int ridge,int highlight){if(green!=ridge||sun!=highlight){green=ridge;sun=highlight;invalidate();}}
     @Override protected void onDraw(Canvas canvas) {
         int checkpoint = canvas.save();
         canvas.scale(getWidth()/100f,getHeight()/38f);
@@ -76,8 +78,9 @@ public final class TrailView extends View {
         canvas.drawPath(ridge, ink);
         path.getPosTan(progress * path.getLength(),point,null);
         ink.setStyle(Paint.Style.FILL);
-        ink.setColor(0xfff2c14e);
+        ink.setColor(sun);
         canvas.drawCircle(point[0],point[1],5.6f,ink);
+        ink.setColor(green);ink.setStrokeWidth(1f);ink.setStyle(Paint.Style.STROKE);canvas.drawCircle(point[0],point[1],5.6f,ink);ink.setStyle(Paint.Style.FILL);
         ink.setColor(green);
         canvas.drawCircle(6,29,2.8f,ink);
         canvas.drawCircle(94,8,2.8f,ink);

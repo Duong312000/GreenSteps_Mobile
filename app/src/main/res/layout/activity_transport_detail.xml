@@ -129,7 +129,7 @@
             <TextView android:id="@+id/notice" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="10dp"
                 android:textColor="@color/gs_text_secondary" android:textSize="13sp" />
-            <com.google.android.material.button.MaterialButton
+            <com.greensteps.mobile.ui.CinematicButton
                 android:id="@+id/btnBookTransport"
                 style="@style/Widget.GreenSteps.PrimaryButton"
                 android:layout_width="match_parent"

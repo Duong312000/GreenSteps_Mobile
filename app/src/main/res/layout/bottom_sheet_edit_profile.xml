@@ -73,7 +73,7 @@
             android:id="@+id/etEditAddress" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:inputType="textPostalAddress" />
     </com.google.android.material.textfield.TextInputLayout>
-    <com.google.android.material.button.MaterialButton
+    <com.greensteps.mobile.ui.CinematicButton
         android:id="@+id/btnSaveProfileSheet"
         style="@style/Widget.GreenSteps.PrimaryButton"
         android:layout_width="match_parent"

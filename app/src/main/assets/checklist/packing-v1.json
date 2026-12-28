@@ -1,0 +1,194 @@
+{
+    "version":  1,
+    "templates":  [
+                      {
+                          "id":  "docs:identity",
+                          "quantity":  1,
+                          "important":  true,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Giấy tờ",
+                          "title":  "Giấy tờ tùy thân"
+                      },
+                      {
+                          "id":  "docs:confirm",
+                          "quantity":  1,
+                          "important":  true,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Giấy tờ",
+                          "title":  "Thông tin đặt chỗ / vé đã lưu"
+                      },
+                      {
+                          "id":  "bag:clothes",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  true,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Quần áo theo số ngày đi"
+                      },
+                      {
+                          "id":  "bag:toiletries",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Đồ vệ sinh cá nhân"
+                      },
+                      {
+                          "id":  "bag:water",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Bình nước cá nhân"
+                      },
+                      {
+                          "id":  "device:charger",
+                          "quantity":  1,
+                          "important":  true,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Thiết bị",
+                          "title":  "Sạc điện thoại"
+                      },
+                      {
+                          "id":  "device:battery",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Thiết bị",
+                          "title":  "Pin dự phòng"
+                      },
+                      {
+                          "id":  "health:personal",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Sức khỏe cá nhân",
+                          "title":  "Đồ chăm sóc cá nhân cần dùng"
+                      },
+                      {
+                          "id":  "transit:route",
+                          "quantity":  1,
+                          "important":  true,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Di chuyển \u0026 lưu trú",
+                          "title":  "Kiểm tra đường đi và giờ khởi hành"
+                      },
+                      {
+                          "id":  "prepare:weather",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Trước khi đi",
+                          "title":  "Kiểm tra thời tiết trước khi đi"
+                      },
+                      {
+                          "id":  "prepare:offline",
+                          "quantity":  1,
+                          "important":  true,
+                          "perDay":  false,
+                          "matchAny":  [
+
+                                       ],
+                          "category":  "Trước khi đi",
+                          "title":  "Lưu lịch và địa chỉ để xem ngoài mạng"
+                      },
+                      {
+                          "id":  "beach:hat",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+                                           "bien",
+                                           "nha trang",
+                                           "da nang",
+                                           "phu quoc",
+                                           "vung tau",
+                                           "quy nhon",
+                                           "phan thiet"
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Mũ và đồ che nắng"
+                      },
+                      {
+                          "id":  "beach:drybag",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+                                           "bien",
+                                           "nha trang",
+                                           "da nang",
+                                           "phu quoc",
+                                           "vung tau",
+                                           "quy nhon",
+                                           "phan thiet"
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Túi đựng đồ ẩm / chống nước"
+                      },
+                      {
+                          "id":  "hill:jacket",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+                                           "da lat",
+                                           "sapa",
+                                           "sa pa",
+                                           "ha giang",
+                                           "nui",
+                                           "cao nguyen",
+                                           "mai chau"
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Áo khoác phù hợp thời tiết"
+                      },
+                      {
+                          "id":  "hill:shoes",
+                          "quantity":  1,
+                          "important":  false,
+                          "perDay":  false,
+                          "matchAny":  [
+                                           "da lat",
+                                           "sapa",
+                                           "sa pa",
+                                           "ha giang",
+                                           "nui",
+                                           "cao nguyen",
+                                           "mai chau"
+                                       ],
+                          "category":  "Hành lý",
+                          "title":  "Giày đi bộ phù hợp"
+                      }
+                  ]
+}

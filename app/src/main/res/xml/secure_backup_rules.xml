@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep existing non-secret OS backup behavior. Never migrate reusable access capabilities. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="greensteps_session.xml" />
+    <exclude domain="sharedpref" path="guest_sepay_receipt.xml" />
+</full-backup-content>

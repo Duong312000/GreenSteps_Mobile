@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/gs_bg_canvas">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+        android:paddingHorizontal="12dp" android:gravity="center_vertical" android:background="@color/gs_bg_primary">
+        <ImageButton android:id="@+id/back" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_arrow_back" android:contentDescription="Quay lại"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Chuyến đi của tôi"
+            android:textSize="20sp" android:textStyle="bold" android:textColor="@color/gs_text_primary"/>
+        <TextView android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center"
+            android:paddingHorizontal="8dp" android:text="Cập nhật" android:textColor="@color/gs_primary" android:textStyle="bold" android:background="?attr/selectableItemBackground"/>
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:padding="12dp" android:background="@drawable/gs_mist" android:textColor="@color/gs_text_primary" android:textSize="14sp"
+                android:accessibilityLiveRegion="polite"/>
+            <LinearLayout android:id="@+id/trips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/orders" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/tickets" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+            <LinearLayout android:id="@+id/notices" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -19,7 +19,7 @@ public final class ApiClient {
         if (instance == null) {
             synchronized (ApiClient.class) {
                 if (instance == null) {
-                    OkHttpClient client = new OkHttpClient.Builder()
+                    OkHttpClient client = EndpointGuard.configure(new OkHttpClient.Builder())
                             .addInterceptor(new AuthInterceptor(context))
                             .connectTimeout(AppConfig.NETWORK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                             .readTimeout(AppConfig.NETWORK_TIMEOUT_SECONDS, TimeUnit.SECONDS)

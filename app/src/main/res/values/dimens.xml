@@ -7,7 +7,7 @@
     <dimen name="gs_space_xl">24dp</dimen>
 
     <!-- Consistent Corner Radius System -->
-    <dimen name="gs_radius_container">18dp</dimen>
-    <dimen name="gs_radius_control">14dp</dimen>
+    <dimen name="gs_radius_container">14dp</dimen>
+    <dimen name="gs_radius_control">10dp</dimen>
     <dimen name="gs_radius_pill">999dp</dimen>
 </resources>

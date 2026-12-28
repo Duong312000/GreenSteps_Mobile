@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="gs_banner_blend_depth">76dp</dimen>
+    <dimen name="gs_banner_blend_tail">52dp</dimen>
+</resources>

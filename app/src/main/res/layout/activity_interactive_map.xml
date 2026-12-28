@@ -51,6 +51,11 @@
                 android:textColorHint="@color/gs_text_muted"
                 android:textSize="14sp"  android:importantForAutofill="no"/>
 
+            <ImageButton android:id="@+id/btnLocateMe"
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Vị trí của tôi" android:src="@drawable/ic_schedule_location"
+                app:tint="@color/gs_primary" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDrawRoute"
                 style="@style/Widget.GreenSteps.OutlinedButton"
@@ -182,7 +187,7 @@
                 android:minHeight="48dp"
                 android:text="@string/ui_btn_map_route_to_here" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.greensteps.mobile.ui.CinematicButton
                 android:id="@+id/btnMapOpenItinerary"
                 style="@style/Widget.GreenSteps.PrimaryButton"
                 android:layout_width="0dp"

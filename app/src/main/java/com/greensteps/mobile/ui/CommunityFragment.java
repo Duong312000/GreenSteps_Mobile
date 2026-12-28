@@ -38,6 +38,8 @@ public class CommunityFragment extends Fragment {
     private FullApiModels.ChallengeResponse challenge;
     private RecyclerView.Adapter<VH> adapter;
     private int tabMode = 0;
+    private int feedScrollDelta;
+    private boolean headerCompact;
 
     @Nullable
     @Override
@@ -50,13 +52,17 @@ public class CommunityFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        binding.btnCommNewPost.setOnClickListener(v -> {
+        View.OnClickListener compose = v -> {
             if (!new com.greensteps.mobile.data.local.SessionManager(requireContext()).isLoggedIn()) {
                 startActivity(new Intent(requireContext(), AuthActivity.class));
                 return;
             }
             joinLauncher.launch(new Intent(requireContext(), CommunityActivity.class).putExtra("compose", true));
-        });
+        };
+        binding.btnCommNewPost.setOnClickListener(compose);
+        binding.compactCommNewPost.setOnClickListener(compose);
+        headerCompact = false;
+        feedScrollDelta = 0;
 
         adapter = new RecyclerView.Adapter<>() {
             @NonNull
@@ -284,10 +290,44 @@ public class CommunityFragment extends Fragment {
 
         binding.rvCommFeed.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvCommFeed.setAdapter(adapter);
-        binding.swipeComm.setOnRefreshListener(this::reloadActiveTab);
+        binding.swipeComm.setOnRefreshListener(() -> {
+            setHeaderCompact(false);
+            reloadActiveTab();
+        });
+        binding.rvCommFeed.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                if (binding == null || binding.rvCommFeed != rv) return;
+                if (!rv.canScrollVertically(-1)) {
+                    if (headerCompact) rv.post(() -> {
+                        if (binding != null && binding.rvCommFeed == rv && !rv.canScrollVertically(-1)) setHeaderCompact(false);
+                    });
+                    feedScrollDelta = 0;
+                    return;
+                }
+                if (dy == 0 || tabMode == 2) return;
+                android.view.accessibility.AccessibilityManager access = (android.view.accessibility.AccessibilityManager)
+                        rv.getContext().getSystemService(android.content.Context.ACCESSIBILITY_SERVICE);
+                if (access != null && access.isTouchExplorationEnabled()) return;
+                if ((feedScrollDelta > 0 && dy < 0) || (feedScrollDelta < 0 && dy > 0)) feedScrollDelta = 0;
+                feedScrollDelta += dy;
+                int threshold = (int) (rv.getResources().getDisplayMetrics().density * (headerCompact ? 24 : 40));
+                if ((!headerCompact && feedScrollDelta >= threshold) || (headerCompact && feedScrollDelta <= -threshold)) {
+                    boolean compact = feedScrollDelta > 0;
+                    feedScrollDelta = 0;
+                    rv.post(() -> {
+                        if (binding != null && binding.rvCommFeed == rv && (!compact || rv.canScrollVertically(-1))) {
+                            setHeaderCompact(compact);
+                        }
+                    });
+                }
+            }
+        });
 
         binding.cgCommTab.setOnCheckedStateChangeListener((g, ids) -> {
             if (ids.isEmpty()) return;
+            setHeaderCompact(false);
+            binding.rvCommFeed.stopScroll();
+            binding.rvCommFeed.scrollToPosition(0);
             int id = ids.get(0);
             if (id == R.id.chipCommAll) {
                 tabMode = 0;
@@ -309,6 +349,15 @@ public class CommunityFragment extends Fragment {
         binding.activeTopic.setOnClickListener(v -> applyTopic(null, true));
         binding.topics.setOnClickListener(v -> loadTrendingHashtags());
         loadPosts(false);
+    }
+
+    private void setHeaderCompact(boolean compact) {
+        if (binding == null || headerCompact == compact) return;
+        headerCompact = compact;
+        feedScrollDelta = 0;
+        binding.btnCommNewPost.setVisibility(compact ? View.GONE : View.VISIBLE);
+        binding.compactCommNewPost.setVisibility(compact ? View.VISIBLE : View.GONE);
+        binding.communityHeaderTrail.setVisibility(compact ? View.GONE : View.VISIBLE);
     }
 
     private void reloadActiveTab() {
@@ -600,7 +649,11 @@ public class CommunityFragment extends Fragment {
         }
         binding.tvCommEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
-        if (scroll) binding.rvCommFeed.scrollToPosition(0);
+        if (scroll) {
+            setHeaderCompact(false);
+            binding.rvCommFeed.stopScroll();
+            binding.rvCommFeed.scrollToPosition(0);
+        }
     }
 
     private void chooseTopic(List<Map<String,Object>> trending) {
@@ -653,6 +706,19 @@ public class CommunityFragment extends Fragment {
 
     private int feedVersion;
 
+    private void showFeedFailure() {
+        if (binding == null) return;
+        String message = "Không tải được nội dung. Kéo xuống để thử lại.";
+        if (adapter.getItemCount() == 0) {
+            setHeaderCompact(false);
+            binding.tvCommEmpty.setText(message);
+            binding.tvCommEmpty.setVisibility(View.VISIBLE);
+        } else {
+            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), message,
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+        }
+    }
+
     private void loadPosts(boolean savedOnly) {
         int version = ++feedVersion;
         if (binding == null) return;
@@ -668,6 +734,10 @@ public class CommunityFragment extends Fragment {
                 if (binding == null || version != feedVersion) return;
                 binding.swipeComm.setRefreshing(false);
                 binding.pbComm.setVisibility(View.GONE);
+                if (!response.isSuccessful() || response.body() == null) {
+                    showFeedFailure();
+                    return;
+                }
                 allPosts.clear();
                 if (response.isSuccessful() && response.body() != null) {
                     for (CustomerModels.CommunityPost entry : response.body()) {
@@ -688,8 +758,7 @@ public class CommunityFragment extends Fragment {
                 if (binding == null || version != feedVersion) return;
                 binding.swipeComm.setRefreshing(false);
                 binding.pbComm.setVisibility(View.GONE);
-                binding.tvCommEmpty.setText("Không tải được nội dung. Kéo xuống để thử lại.");
-                binding.tvCommEmpty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+                showFeedFailure();
             }
         });
     }
@@ -739,8 +808,7 @@ public class CommunityFragment extends Fragment {
                 if (binding == null || version != feedVersion) return;
                 binding.swipeComm.setRefreshing(false);
                 binding.pbComm.setVisibility(View.GONE);
-                binding.tvCommEmpty.setText("Không tải được nội dung. Kéo xuống để thử lại.");
-                binding.tvCommEmpty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+                showFeedFailure();
             }
         });
     }

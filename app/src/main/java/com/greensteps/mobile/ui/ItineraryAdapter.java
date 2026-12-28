@@ -2,10 +2,13 @@ package com.greensteps.mobile.ui;
 
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
-
+import androidx.appcompat.widget.PopupMenu;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.greensteps.mobile.R;
+import com.greensteps.mobile.config.AppConfig;
 import com.greensteps.mobile.data.model.ItineraryModels;
 import com.greensteps.mobile.databinding.ItemItineraryBinding;
 import com.greensteps.mobile.util.FormatUtils;
@@ -41,20 +44,43 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
         ItineraryModels.ItineraryItem item = items.get(position);
-        holder.binding.tvItinTitle.setText(FormatUtils.safeText(item.title, "Lịch trình GreenSteps"));
-        String dest = FormatUtils.safeText(item.destination, "Việt Nam");
-        String days = FormatUtils.safeText(item.days, "Tùy chỉnh");
-        int photo = DestinationCarouselAdapter.photo(dest);
-        holder.binding.tripCover.setVisibility(photo == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
-        if (photo != 0) com.bumptech.glide.Glide.with(holder.itemView).load(photo).centerCrop().transition(Motion.photoFade()).into(holder.binding.tripCover);
-        if (days.matches("[0-9]+")) days += " ngày";
-        holder.binding.tvItinMeta.setText(dest + " • " + days + (item.localOnly ? "\nBản nháp trên máy" : ""));
-        holder.binding.btnDeleteItin.setOnClickListener(v -> {
-            if (deleteListener != null) deleteListener.onDelete(item);
+        holder.binding.tvItinTitle.setText(FormatUtils.safeText(item.title, "L\u1ecbch tr\u00ecnh GreenSteps"));
+        String dest = FormatUtils.safeText(item.destination, "Ch\u01b0a ch\u1ecdn \u0111i\u1ec3m \u0111\u1ebfn");
+        String days = FormatUtils.safeText(item.days, "T\u00f9y ch\u1ec9nh");
+        if (days.matches("[0-9]+")) days += " ng\u00e0y";
+        holder.binding.tvItinMeta.setText(dest + " \u00b7 " + days);
+        holder.binding.tvItinState.setText(item.localOnly ? "B\u1ea3n nh\u00e1p tr\u00ean m\u00e1y" : "L\u1ecbch tr\u00ecnh tr\u1ef1c tuy\u1ebfn");
+
+        Glide.with(holder.itemView).clear(holder.binding.tripCover);
+        holder.binding.tripCover.setImageDrawable(null);
+        String imageUrl = AppConfig.resolveImageUrl(item.imageUrl);
+        if (!imageUrl.isEmpty()) {
+            Glide.with(holder.itemView).load(imageUrl).centerCrop().transition(Motion.photoFade())
+                    .into(holder.binding.tripCover);
+        }
+
+        holder.binding.btnMoreItin.setOnClickListener(v -> {
+            if (deleteListener == null) return;
+            PopupMenu menu = new PopupMenu(v.getContext(), v);
+            android.view.MenuItem open = menu.getMenu().add("M\u1edf l\u1ecbch tr\u00ecnh");
+            android.view.MenuItem delete = menu.getMenu().add(R.string.ui_btn_delete_itin);
+            menu.setOnMenuItemClickListener(action -> {
+                if (action == open) deleteListener.onOpenDetail(item);
+                else if (action == delete) deleteListener.onDelete(item);
+                return true;
+            });
+            menu.show();
         });
         holder.itemView.setOnClickListener(v -> {
             if (deleteListener != null) deleteListener.onOpenDetail(item);
         });
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull VH holder) {
+        Glide.with(holder.itemView).clear(holder.binding.tripCover);
+        holder.binding.tripCover.setImageDrawable(null);
+        super.onViewRecycled(holder);
     }
 
     @Override

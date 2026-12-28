@@ -264,6 +264,7 @@ public class InteractionFlowTest {
     @Test public void chatRetryKeepsDraft() {
         open(MainActivity.class);
         failWrite = true;
+        click(R.id.editJourney);
         click(R.id.askTrip);
         click(R.id.btnSendChat);
         await(() -> view(R.id.retryMessage) != null);
@@ -281,6 +282,7 @@ public class InteractionFlowTest {
 
     @Test public void inlineChatAndComments() {
         open(MainActivity.class);
+        click(R.id.editJourney);
         click(R.id.askTrip);
         click(R.id.btnSendChat);
         await(() -> view(R.id.btnSendChat).isEnabled() && writes.get() == 1);

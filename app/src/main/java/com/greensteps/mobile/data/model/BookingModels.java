@@ -44,6 +44,7 @@ public final class BookingModels {
         public String message;
         public String bookingId;
         public String sepayPaymentCapability;
+        public String guestManagementCapability;
         public PaymentSummary payment;
     }
 
@@ -69,6 +70,9 @@ public final class BookingModels {
         }
 
         @SerializedName("escrow_status") public String escrowStatus;
+        @SerializedName("evoucher_code") public String evoucherCode;
+        public String evoucher;
+        @SerializedName("check_out_date") public String checkOutDate;
 
         @SerializedName("operation_status") public String operationStatus;
 
@@ -142,6 +146,10 @@ public final class BookingModels {
     }
 
     public static class BasicResponse {
+        public Long revision;
+        public Boolean merged, duplicate;
+        public String collaborationRole, inviteId, expiresAt, inviteUrl;
+        public String code;
         public String itineraryId;
         public Boolean saved;
         public boolean success;

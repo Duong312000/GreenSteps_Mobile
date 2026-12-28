@@ -29,6 +29,10 @@ public class FoodDetailActivity extends AppCompatActivity {
     private FullApiModels.FoodPlaceItem pricing;
     private SessionManager session;
     private boolean enabled, sending;
+    private com.greensteps.mobile.data.local.FoodReservationState tableStore;
+    private com.greensteps.mobile.data.local.FoodReservationState.Entry tableEntry;
+    private String tableScope;
+    private boolean pilotFood(){return com.greensteps.mobile.BuildConfig.PILOT_CHECKOUT;}
     private int capacity = 1000;
     private String contactName = "", contactPhone = "";
     private final androidx.activity.result.ActivityResultLauncher<Intent> picker =
@@ -61,6 +65,7 @@ public class FoodDetailActivity extends AppCompatActivity {
         binding.tvFoodName.setText(FormatUtils.safeText(name, "Quán ăn địa phương"));
 
         session = new SessionManager(this);
+        if(pilotFood()&&id!=null){tableScope=session.isLoggedIn()?"account:"+session.getUserId():"guest";tableStore=new com.greensteps.mobile.data.local.FoodReservationState(this,tableScope,id);tableEntry=tableStore.load();}
         Calendar cal = Calendar.getInstance(MealBooking.VIETNAM);
         cal.add(Calendar.DAY_OF_MONTH, 1);
         var dayFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -71,6 +76,12 @@ public class FoodDetailActivity extends AppCompatActivity {
         ReservationFields.date(binding.etFoodDate, cal);
         binding.etFoodTime.setFocusable(false);
         binding.etFoodTime.setOnClickListener(v -> {
+            if(pilotFood()){
+                var choices=pricing==null?null:pricing.reservationSlots;
+                if(choices==null||choices.isEmpty()){Toast.makeText(this,"Quán chưa có giờ nhận khách đã xác minh.",Toast.LENGTH_SHORT).show();return;}
+                String[] times=choices.toArray(new String[0]);
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Chọn giờ đến").setItems(times,(d,i)->binding.etFoodTime.setText(times[i])).setNegativeButton("Quay lại",null).show();return;
+            }
             String[] parts = binding.etFoodTime.getText().toString().split(":");
             new android.app.TimePickerDialog(this, (view, hour, minute) ->
                     binding.etFoodTime.setText(String.format(Locale.US, "%02d:%02d", hour, minute)),
@@ -91,6 +102,7 @@ public class FoodDetailActivity extends AppCompatActivity {
         configureBooking();
         installFoodActions();
         binding.btnReserveFood.setOnClickListener(v -> {
+            if(pilotFood()&&tableEntry!=null){if(tableEntry.id!=null)refreshReservation();else if(tableEntry.request!=null)sendReservation(tableEntry.request);return;}
             if (enabled) reserveTable();
             else {
                 String query = binding.tvFoodName.getText() + " " + binding.tvFoodMeta.getText();
@@ -155,6 +167,11 @@ public class FoodDetailActivity extends AppCompatActivity {
         binding.bookingHint.setText(enabled ? "Quán sẽ xác nhận sau khi nhận yêu cầu."
                 : "Chưa hỗ trợ đặt bàn trực tuyến. Bạn có thể tìm địa chỉ và đường đi trên bản đồ.");
         binding.btnReserveFood.setText(enabled ? session.isLoggedIn() ? "Tiếp tục đặt bàn" : "Đăng nhập để đặt bàn" : "Tìm quán trên bản đồ  ↗");
+        if(pilotFood()){
+            if(pricing!=null&&pricing.reservationSlots!=null&&!pricing.reservationSlots.isEmpty()&&!pricing.reservationSlots.contains(binding.etFoodTime.getText().toString()))binding.etFoodTime.setText(pricing.reservationSlots.get(0));
+            if(enabled)binding.btnReserveFood.setText("Gửi yêu cầu đặt bàn");
+            if(tableEntry!=null)binding.btnReserveFood.setText(tableEntry.id==null?"Thử lại yêu cầu đã lưu":"Xem hoặc hủy đặt bàn");
+        }
         updateEstimate();
     }
 
@@ -217,7 +234,7 @@ public class FoodDetailActivity extends AppCompatActivity {
             Toast.makeText(this,"Chọn giờ đến trong tương lai, tối đa 365 ngày.",Toast.LENGTH_LONG).show();
             return;
         }
-        if (!session.isLoggedIn()) {
+        if (!session.isLoggedIn()&&!pilotFood()) {
             login.launch(new Intent(this,AuthActivity.class));
             return;
         }
@@ -263,7 +280,15 @@ public class FoodDetailActivity extends AppCompatActivity {
     }
 
     private void sendReservation(FullApiModels.FoodReservationRequest request) {
-        if (!enabled || sending) return;
+        if ((!enabled&&!(pilotFood()&&tableEntry!=null)) || sending) return;
+        if(pilotFood()){
+            String currentScope=session.isLoggedIn()?"account:"+session.getUserId():"guest";
+            if(!java.util.Objects.equals(currentScope,tableScope)){Toast.makeText(this,"Mở lại địa điểm bằng đúng tài khoản.",Toast.LENGTH_LONG).show();return;}
+            if(tableEntry==null){
+                request.idempotencyKey=java.util.UUID.randomUUID().toString();tableEntry=new com.greensteps.mobile.data.local.FoodReservationState.Entry();tableEntry.request=request;
+                if(!tableStore.save(tableEntry)){tableEntry=null;Toast.makeText(this,"Chưa lưu được yêu cầu; chưa gửi.",Toast.LENGTH_LONG).show();return;}
+            }
+        }
         sending = true;
         binding.btnReserveFood.setEnabled(false);
         binding.btnReserveFood.setText("Đang gửi…");
@@ -273,6 +298,11 @@ public class FoodDetailActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 var result = response.body();
                 if (response.isSuccessful() && result != null && result.id != null && !result.id.trim().isEmpty()) {
+                    if(pilotFood()){
+                        tableEntry.id=result.id;tableEntry.capability=result.managementCapability;
+                        if(!tableStore.save(tableEntry)){tableEntry.id=null;unknown();return;}
+                        sending=false;binding.btnReserveFood.setEnabled(true);renderReservation(result);return;
+                    }
                     boolean confirmed = "confirmed".equals(result.status);
                     binding.btnReserveFood.setText(confirmed ? "Quán đã xác nhận" : "Đã gửi yêu cầu");
                     binding.bookingHint.setText((confirmed ? "Đã xác nhận" : "Đang chờ quán xác nhận") + " · "
@@ -285,6 +315,7 @@ public class FoodDetailActivity extends AppCompatActivity {
                 }
                 if (response.isSuccessful() || response.code() >= 500) { unknown(); return; }
                 sending = false;
+                if(pilotFood()&&(response.code()==400||response.code()==409||response.code()==404)){tableStore.clear();tableEntry=null;}
                 enabled = response.code() != 404;
                 binding.btnReserveFood.setEnabled(true);
                 configureBooking();
@@ -293,12 +324,42 @@ public class FoodDetailActivity extends AppCompatActivity {
                         ? "Thời gian này không còn chỗ. Chọn giờ khác." : "Quán chưa nhận yêu cầu. Kiểm tra lại thông tin.");
             }
             private void unknown() {
+                if(pilotFood()){sending=false;binding.btnReserveFood.setEnabled(true);binding.btnReserveFood.setText("Thử lại yêu cầu đã lưu");binding.bookingHint.setText("Chưa nhận được phản hồi. Thử lại đúng yêu cầu, không tạo trùng.");return;}
                 binding.btnReserveFood.setText("Chưa rõ kết quả");
                 binding.bookingHint.setText("Kiểm tra với quán trước khi đặt lại để tránh gửi trùng.");
             }
             @Override public void onFailure(@NonNull Call<FullApiModels.FoodReservationResult> call, @NonNull Throwable t) {
                 if (!isDestroyed() && !isFinishing()) unknown();
             }
+        });
+    }
+    private void renderReservation(FullApiModels.FoodReservationResult r){
+        if(isFinishing()||isDestroyed())return;
+        String state=switch(r.status==null?"":r.status){case "confirmed"->"Đã xác nhận";case "cancelled"->"Đã hủy";case "expired"->"Yêu cầu đã hết hạn";case "completed"->"Đã hoàn thành";default->"Đang chờ nhà hàng xác nhận";};
+        binding.bookingHint.setText(state+" · "+FormatUtils.safeText(r.date,"")+" "+FormatUtils.safeText(r.time,"")+" · thanh toán tại quán, không thu cọc.\nMã: "+r.id);
+        binding.btnReserveFood.setText("Xem hoặc hủy đặt bàn");binding.btnReserveFood.setEnabled(true);
+    }
+    private void refreshReservation(){
+        if(sending||tableEntry==null||tableEntry.id==null)return;
+        sending=true;
+        ApiClient.get(this).getFoodReservation(tableEntry.id,tableEntry.capability).enqueue(new Callback<FullApiModels.FoodReservationResult>(){
+            @Override public void onResponse(Call<FullApiModels.FoodReservationResult> call,Response<FullApiModels.FoodReservationResult> response){
+                if(isFinishing()||isDestroyed())return;sending=false;
+                var result=response.body();if(!response.isSuccessful()||result==null){Toast.makeText(FoodDetailActivity.this,"Không kiểm tra được trạng thái. Vui lòng thử lại.",Toast.LENGTH_LONG).show();return;}
+                renderReservation(result);
+                var dialog=new com.google.android.material.dialog.MaterialAlertDialogBuilder(FoodDetailActivity.this).setTitle("Yêu cầu đặt bàn").setMessage(binding.bookingHint.getText()).setNegativeButton("Đóng",null);
+                if("pending".equals(result.status)||"confirmed".equals(result.status))dialog.setPositiveButton("Hủy đặt bàn",(d,w)->cancelReservation());
+                else dialog.setPositiveButton("Đặt bàn mới",(d,w)->{tableStore.clear();tableEntry=null;configureBooking();});
+                dialog.show();
+            }
+            @Override public void onFailure(Call<FullApiModels.FoodReservationResult> call,Throwable t){sending=false;if(!isFinishing())Toast.makeText(FoodDetailActivity.this,"Chưa kết nối được. Yêu cầu vẫn lưu.",Toast.LENGTH_LONG).show();}
+        });
+    }
+    private void cancelReservation(){
+        if(tableEntry==null||sending)return;sending=true;
+        ApiClient.get(this).cancelFoodReservation(tableEntry.id,tableEntry.capability,java.util.Collections.emptyMap()).enqueue(new Callback<FullApiModels.FoodReservationResult>(){
+            @Override public void onResponse(Call<FullApiModels.FoodReservationResult> call,Response<FullApiModels.FoodReservationResult> response){sending=false;if(isFinishing()||isDestroyed())return;if(response.isSuccessful()&&response.body()!=null){renderReservation(response.body());}else Toast.makeText(FoodDetailActivity.this,"Chưa hủy được. Kiểm tra lại trạng thái.",Toast.LENGTH_LONG).show();}
+            @Override public void onFailure(Call<FullApiModels.FoodReservationResult> call,Throwable t){sending=false;if(!isFinishing())Toast.makeText(FoodDetailActivity.this,"Chưa nhận được xác nhận hủy.",Toast.LENGTH_LONG).show();}
         });
     }
 }

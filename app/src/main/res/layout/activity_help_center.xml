@@ -79,7 +79,7 @@
                 android:background="@drawable/gs_mist"
                 android:lineSpacingMultiplier="1.35"
                 android:padding="14dp"
-                android:text="Liên hệ hỗ trợ\nTổng đài GreenSteps: 1900 6868\nEmail: support@greensteps.vn"
+                android:text="H&#7895; tr&#7907; &#273;&#417;n &#273;&#7863;t ch&#7895;\nTra c&#7913;u &#273;&#417;n &#273;&#7875; xem tr&#7841;ng th&#225;i v&#224; g&#7917;i y&#234;u c&#7847;u. K&#234;nh li&#234;n h&#7879; ri&#234;ng s&#7869; hi&#7879;n khi &#273;&#227; &#273;&#432;&#7907;c x&#225;c minh."
                 android:textColor="@color/gs_text_secondary"
                 android:textSize="14sp" />
         </LinearLayout>

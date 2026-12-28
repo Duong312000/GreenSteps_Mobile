@@ -51,6 +51,7 @@ public class TransportDetailActivity extends AppCompatActivity {
 
         rental = "rental".equals(kind);
         session = new SessionManager(this);
+        if(com.greensteps.mobile.BuildConfig.PILOT_CHECKOUT)pilotUi=new TransportPilotUi(this,getIntent().getBooleanExtra("guest_mode",false));
         Calendar tomorrow = Calendar.getInstance(RidePlan.VN);
         tomorrow.add(Calendar.DAY_OF_MONTH, 1);
         binding.etTransDate.setText(RidePlan.format("yyyy-MM-dd").format(tomorrow.getTime()));
@@ -94,6 +95,7 @@ public class TransportDetailActivity extends AppCompatActivity {
         loadDetail();
     }
 
+    private TransportPilotUi pilotUi;
     private int duration = 24, hour = 8, minute;
     private boolean rental;
     private SessionManager session;
@@ -222,6 +224,7 @@ public class TransportDetailActivity extends AppCompatActivity {
             stops=pickup.name+" - "+dropoff.name+"\n";
             binding.estimate.setText(stops + RidePlan.display(item.departureTime) + "\n" + seats + " vé  ·  " + money(item.getPriceValue()*seats));
         }
+        if(pilotUi!=null){binding.btnBookTransport.setText("Kiểm tra chỗ và báo giá");binding.notice.setText("Giá và số chỗ được xác nhận trước khi giữ chỗ. Không cần đăng nhập.");}
         binding.btnBookTransport.setEnabled(true);
         return request;
     }
@@ -230,6 +233,7 @@ public class TransportDetailActivity extends AppCompatActivity {
     private void confirm() {
         TransportBookingRequest request = update();
         if (request == null) return;
+        if(pilotUi!=null){String change=getIntent().getStringExtra("changeBookingId");if(change!=null)pilotUi.quoteChange(request,change,getIntent().getStringExtra("changeCapability"));else pilotUi.quote(request,item.getDisplayTitle());return;}
         if(rental){quoteRental(request);return;}
         showBookingConfirmation(request);
     }

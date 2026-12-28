@@ -11,7 +11,7 @@
             android:padding="18dp" android:maxLines="3" android:ellipsize="end" android:gravity="bottom" android:background="@drawable/place_shade"
             android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="26sp"/>
     </FrameLayout>
-    <com.google.android.material.button.MaterialButton android:id="@+id/plan" style="@style/Widget.GreenSteps.PrimaryButton"
+    <com.greensteps.mobile.ui.CinematicButton android:id="@+id/plan" style="@style/Widget.GreenSteps.PrimaryButton"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
         android:text="Lập lịch trình cùng AI"/>
     <com.google.android.material.button.MaterialButton android:id="@+id/map" style="@style/Widget.Material3.Button.TonalButton"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/gs_bg_canvas"
@@ -43,9 +43,22 @@
         android:layout_height="1dp"
         android:background="@color/gs_border_hairline" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp">
-        <Button android:id="@+id/filterType" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/all_types"/>
-        <Button android:id="@+id/filterPrice" style="@style/Widget.GreenSteps.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginStart="10dp" android:text="@string/all_prices"/>
+    <LinearLayout android:id="@id/catalogFilterSurface" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+        android:paddingHorizontal="14dp" android:background="@drawable/gs_paper">
+        <TextView android:id="@+id/tvResultCount" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="12sp" android:textColor="@color/gs_text_secondary" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/filterType"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:paddingHorizontal="6dp" android:text="@string/all_types" android:textSize="12sp"
+            android:textColor="@color/gs_primary" app:icon="@drawable/gs_filter_chevron" app:iconGravity="textEnd" app:iconSize="14dp" app:iconPadding="3dp" app:iconTint="@color/gs_primary"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/filterPrice"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="3dp" android:minHeight="48dp" android:paddingHorizontal="6dp" android:text="@string/all_prices" android:textSize="12sp"
+            android:textColor="@color/gs_primary" app:icon="@drawable/gs_filter_chevron" app:iconGravity="textEnd" app:iconSize="14dp" app:iconPadding="3dp" app:iconTint="@color/gs_primary"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/filterSort"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="3dp" android:minHeight="48dp" android:paddingHorizontal="6dp" android:text="Sắp xếp" android:textSize="12sp"
+            android:textColor="@color/gs_primary" app:icon="@drawable/gs_filter_chevron" app:iconGravity="textEnd" app:iconSize="14dp" app:iconPadding="3dp" app:iconTint="@color/gs_primary"/>
     </LinearLayout>
     <TextView android:id="@+id/searchWarning" android:background="@drawable/gs_mist" android:gravity="center" android:minHeight="48dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:visibility="gone" android:textColor="@color/gs_primary"/>
     <FrameLayout
@@ -58,7 +71,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="16dp" />
+            android:paddingHorizontal="14dp" android:paddingVertical="8dp" />
 
         <com.greensteps.mobile.ui.LoadingSurface android:contentDescription="Đang tải nội dung"
             android:id="@+id/pbSearch"
